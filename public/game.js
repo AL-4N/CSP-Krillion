@@ -249,7 +249,31 @@ let timerId = null;
 let deadline = 0;
 let lastTickSecond = null;
 
+// ---------- Motion helpers ----------
+let sceneTimers = [];   // timeouts for the current screen's animation, cancelled when the screen changes
+
+function reduceMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function later(fn, ms) {
+  sceneTimers.push(setTimeout(fn, reduceMotion() ? 0 : ms));
+}
+
+function clearScene() {
+  sceneTimers.forEach(clearTimeout);
+  sceneTimers = [];
+}
+
+// Restart a CSS animation class on an element
+function replay(el, className) {
+  el.classList.remove(className);
+  void el.offsetWidth;
+  el.classList.add(className);
+}
+
 function showScreen(name) {
+  clearScene();
   document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
   $("screen-" + name).classList.add("active");
   $("sheet").dataset.screen = name;
@@ -292,6 +316,44 @@ function showTitle() {
       : `${prompts.length} prompts in the bank. Five new ones every day.`;
   stopTimer();
   showScreen("title");
+  playDemo();
+}
+
+// The home-screen example types itself out and scores itself.
+function playDemo() {
+  const script = [
+    { name: "Python", points: 14, tier: "tier-common" },
+    { name: "Haskell", points: 97, tier: "tier-legendary" },
+  ];
+  document.querySelectorAll(".demo-row").forEach((row, i) => {
+    const s = script[i];
+    const answer = row.querySelector(".demo-answer");
+    const register = row.querySelector(".register");
+    const points = row.querySelector(".demo-points");
+    answer.classList.remove("typing");
+    if (reduceMotion()) {
+      answer.textContent = s.name;
+      fillRegister(register, cellsFor(s.points), s.tier, false);
+      points.textContent = "+" + s.points;
+      return;
+    }
+    answer.textContent = "";
+    points.textContent = "";
+    fillRegister(register, 0, s.tier, false);
+
+    const start = 650 + i * 1750;
+    later(() => answer.classList.add("typing"), start);
+    [...s.name].forEach((_, k) => {
+      later(() => { answer.textContent = s.name.slice(0, k + 1); }, start + 250 + k * 80);
+    });
+    const typed = start + 250 + s.name.length * 80 + 120;
+    later(() => {
+      answer.classList.remove("typing");
+      fillRegister(register, cellsFor(s.points), s.tier, true);
+      countUp(points, s.points);
+    }, typed);
+    if (s.points >= 75) later(() => replay(register, "sheen"), typed + 620);
+  });
 }
 
 // ---------- Round flow ----------
@@ -331,7 +393,7 @@ function renderRoundTrack() {
   round.forEach((_, i) => {
     const li = document.createElement("li");
     if (i < results.length) {
-      li.className = "done " + rarityTier(results[i].points).css;
+      li.className = "done " + rarityTier(results[i].points).css + (i === results.length - 1 ? " just-done" : "");
     } else if (i === current) {
       li.className = "now";
       li.setAttribute("aria-current", "step");
@@ -344,16 +406,35 @@ function renderRoundTrack() {
 function showPrompt() {
   const prompt = round[current];
   renderRoundTrack();
-  $("prompt-text").textContent = prompt.text;
+  setPromptText(prompt.text);
   rejected = [];
+  $("tried").innerHTML = "";
   $("answer-input").value = "";
   $("answer-input").classList.remove("shake");
-  $("form-hint").textContent = "Typos are fine. We’ll figure out what you meant.";
+  $("form-hint").textContent = `${prompt.answers.length} answers on the list. Typos are fine.`;
   $("form-hint").classList.remove("hint-wrong");
   showScreen("prompt");
   window.scrollTo(0, 0);
   $("answer-input").focus();
   startTimer();
+}
+
+// Each word sits in its own clipped box so it can rise into view.
+function setPromptText(text) {
+  const heading = $("prompt-text");
+  heading.textContent = "";
+  heading.setAttribute("aria-label", text);
+  text.split(" ").forEach((word, i) => {
+    const box = document.createElement("span");
+    box.className = "w";
+    box.setAttribute("aria-hidden", "true");
+    const inner = document.createElement("span");
+    inner.textContent = word;
+    inner.style.setProperty("--w", i);
+    box.appendChild(inner);
+    heading.appendChild(box);
+    heading.appendChild(document.createTextNode(" "));
+  });
 }
 
 // Called when the player presses Enter. Wrong answers bounce back so they can try again.
@@ -375,7 +456,12 @@ function trySubmit() {
 
 function rejectGuess(guess) {
   const input = $("answer-input");
-  if (!rejected.includes(guess)) rejected.push(guess);
+  if (!rejected.includes(guess)) {
+    rejected.push(guess);
+    const chip = document.createElement("li");
+    chip.textContent = guess;
+    $("tried").appendChild(chip);
+  }
   $("form-hint").textContent = `“${guess}” isn’t on the list. Try another answer.`;
   $("form-hint").classList.add("hint-wrong");
   input.classList.remove("shake");
@@ -433,7 +519,10 @@ function tick() {
   const msLeft = Math.max(0, deadline - Date.now());
   const secondsLeft = Math.ceil(msLeft / 1000);
   $("timer-bar").style.transform = `scaleX(${msLeft / (SECONDS_PER_PROMPT * 1000)})`;
-  $("timer-text").textContent = secondsLeft;
+  if (secondsLeft !== lastTickSecond) {
+    $("timer-text").textContent = secondsLeft;
+    if (lastTickSecond !== null) replay($("timer-text"), "tick");
+  }
   $("sheet").classList.toggle("hurry", msLeft <= 5000);
   if (secondsLeft <= 5 && secondsLeft > 0 && secondsLeft !== lastTickSecond) {
     beep(880, 0, 0.04, 0.03);
@@ -468,8 +557,8 @@ function showReveal(r) {
   $("reveal-points").className = "big-points " + tier.css;
   $("reveal-tier").textContent = tier.name;
   $("reveal-tier").className = "tier-name " + tier.css;
-  fillRegister($("reveal-register"), cellsFor(r.points), tier.css, true);
-  countUp($("reveal-points"), r.points);
+  fillRegister($("reveal-register"), 0, tier.css, false);
+  $("reveal-register").classList.remove("sheen");
 
   renderCrowd(r, tier);
 
@@ -481,9 +570,23 @@ function showReveal(r) {
 
   $("btn-next").textContent = current + 1 < round.length ? "Next prompt" : "See results";
   showScreen("reveal");
-  tierSound(r.points);
   window.scrollTo(0, 0);
   $("btn-next").focus({ preventScroll: true });
+
+  // 1) the score counts up while the meter fills  2) the tier lands  3) rare picks shine
+  later(() => {
+    fillRegister($("reveal-register"), cellsFor(r.points), tier.css, true);
+    countUp($("reveal-points"), r.points);
+  }, 180);
+  later(() => {
+    $("reveal-tier").classList.add("show");
+    tierSound(r.points);
+    if (r.points >= 75) {
+      replay($("reveal-register"), "sheen");
+      replay($("reveal-tier"), "sheen");
+    }
+    if (r.points >= 90) replay($("reveal-points"), "glow");
+  }, 820);
 }
 
 // ---------- Crowd: 100 players, lit up if they said the same thing as you ----------
@@ -515,7 +618,7 @@ function renderCrowd(r, tier) {
     person.className = "person";
     if (matching.has(i)) {
       person.classList.add("same");
-      person.style.setProperty("--delay", reduce ? "0ms" : `${200 + order.indexOf(i) * (same > 30 ? 12 : 35)}ms`);
+      person.style.setProperty("--delay", reduce ? "0ms" : `${750 + order.indexOf(i) * (same > 30 ? 12 : 35)}ms`);
     }
     if (i === youIndex) person.classList.add("you");
     grid.appendChild(person);
@@ -567,15 +670,16 @@ function renderAnswerBars(r) {
     shown.push(r.answer);
   }
   const maxPct = sorted[0].pct;
-  for (const answer of shown) {
+  shown.forEach((answer, index) => {
     const li = document.createElement("li");
+    li.style.setProperty("--i", index);
     if (answer === r.answer) li.className = "yours";
     li.innerHTML = '<span class="bar-name"></span><span class="bar-pct"></span><span class="bar"><span></span></span>';
     li.querySelector(".bar-name").textContent = answer === r.answer ? `${answer.name} (you)` : answer.name;
     li.querySelector(".bar-pct").textContent = formatPct(answer.pct);
     li.querySelector(".bar span").style.width = Math.max(1.5, (answer.pct / maxPct) * 100) + "%";
     list.appendChild(li);
-  }
+  });
 }
 
 // ---------- Results ----------
@@ -630,7 +734,7 @@ function showResults() {
   results.forEach((r, i) => {
     const tier = rarityTier(r.points);
     const tile = document.createElement("li");
-    tile.className = "tile " + tier.css;
+    tile.className = "tile " + tier.css + (r.points >= 90 ? " sheen" : "");
     tile.style.setProperty("--i", i);
     beep(r.points <= 0 ? 196 : 330 + r.points * 4, 0.15 + i * 0.16, 0.08, 0.04);
     tile.textContent = r.points;
@@ -638,6 +742,7 @@ function showResults() {
     tiles.appendChild(tile);
 
     const row = document.createElement("li");
+    row.style.setProperty("--i", i);
     row.innerHTML = '<span class="row-q"></span><span class="row-a"></span><span class="row-p"></span>';
     row.querySelector(".row-q").textContent = r.prompt.text;
     row.querySelector(".row-a").textContent = r.answer ? r.answer.name : (r.guess || "No answer");
@@ -652,6 +757,8 @@ function showResults() {
     : "No answers on the list this time. Try thinking of a niche one you’re sure about.";
 
   $("btn-share").hidden = false;
+  $("btn-share").classList.remove("copied");
+  $("share-label").textContent = "Copy results";
   $("share-status").textContent = "";
   $("next-daily").textContent = mode === "daily" ? nextDailyText() : "";
   stopTimer();
@@ -693,7 +800,15 @@ function shareText() {
 function copyResults() {
   const text = shareText();
   navigator.clipboard.writeText(text)
-    .then(() => { $("share-status").textContent = "Copied. Paste it anywhere."; })
+    .then(() => {
+      replay($("btn-share"), "copied");
+      $("share-label").textContent = "Copied";
+      $("share-status").textContent = "Paste it anywhere to share your round.";
+      later(() => {
+        $("btn-share").classList.remove("copied");
+        $("share-label").textContent = "Copy results";
+      }, 2200);
+    })
     .catch(() => { $("share-status").textContent = text; });
 }
 
@@ -710,7 +825,8 @@ function openStats() {
   for (const [label, value] of items) {
     const div = document.createElement("div");
     div.innerHTML = "<dd></dd><dt></dt>";
-    div.querySelector("dd").textContent = value;
+    div.querySelector("dd").textContent = "0";
+    div.querySelector("dd").dataset.value = value;
     div.querySelector("dt").textContent = label;
     $("stat-grid").appendChild(div);
   }
@@ -718,6 +834,7 @@ function openStats() {
     ? `Rarest answer you’ve given: ${s.rarest.name} for “${s.rarest.prompt}”.`
     : "Play a daily round to start your stats. Practice rounds don’t count.";
   $("dialog-stats").showModal();
+  $("stat-grid").querySelectorAll("dd").forEach((dd) => countUp(dd, Number(dd.dataset.value), ""));
 }
 
 function setSound(on) {
@@ -730,12 +847,88 @@ function setSound(on) {
 
 
 // ====================================================================
+// Dot grid in the blue band: a few bits light up, rarely a gold one,
+// and the dots near the pointer glow
+// ====================================================================
+
+function startDotGrid() {
+  const canvas = $("matrix");
+  const ctx = canvas.getContext && canvas.getContext("2d");
+  if (!ctx) return;
+  const GAP = 18;
+  const SIZE = 3;
+  let width = 0, height = 0, cols = 0, rows = 0;
+  let glow = new Float32Array(0);
+  let gold = new Uint8Array(0);
+  const pointer = { x: -9999, y: -9999 };
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cols = Math.ceil(width / GAP);
+    rows = Math.ceil(height / GAP);
+    glow = new Float32Array(cols * rows);
+    gold = new Uint8Array(cols * rows);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, width, height);
+    for (let r = 0; r < rows; r++) {
+      const y = r * GAP + GAP / 2;
+      const fade = Math.max(0, 1 - y / height);
+      for (let c = 0; c < cols; c++) {
+        const i = r * cols + c;
+        const x = c * GAP + GAP / 2;
+        const near = Math.max(0, 1 - Math.hypot(x - pointer.x, y - pointer.y) / 140);
+        const alpha = (0.09 + glow[i] * 0.55 + near * 0.4) * fade;
+        if (alpha < 0.01) continue;
+        ctx.globalAlpha = Math.min(1, alpha);
+        ctx.fillStyle = gold[i] && glow[i] > 0.05 ? "#FFC21A" : "#FFFFFF";
+        ctx.fillRect(x - SIZE / 2, y - SIZE / 2, SIZE, SIZE);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  let last = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (document.hidden || now - last < 33) return; // about 30 frames a second
+    last = now;
+    if (Math.random() < 0.5) {
+      const i = Math.floor(Math.random() * glow.length);
+      glow[i] = 1;
+      gold[i] = Math.random() < 0.12 ? 1 : 0;
+    }
+    for (let i = 0; i < glow.length; i++) glow[i] *= 0.96;
+    draw();
+  }
+
+  window.addEventListener("resize", () => { resize(); draw(); });
+  window.addEventListener("pointermove", (event) => {
+    const box = canvas.getBoundingClientRect();
+    pointer.x = event.clientX - box.left;
+    pointer.y = event.clientY - box.top;
+  });
+  document.addEventListener("pointerleave", () => { pointer.x = pointer.y = -9999; });
+
+  resize();
+  if (reduceMotion()) {
+    draw();
+  } else {
+    requestAnimationFrame(frame);
+  }
+}
+
+
+// ====================================================================
 // Start-up
 // ====================================================================
 
-document.querySelectorAll(".demo .register").forEach((el) => {
-  fillRegister(el, Number(el.dataset.fill), [...el.classList].find((c) => c.startsWith("tier-")), false);
-});
 
 $("btn-daily").addEventListener("click", startDaily);
 $("btn-practice").addEventListener("click", startPractice);
@@ -760,6 +953,7 @@ document.querySelectorAll("dialog").forEach((dialog) => {
 });
 
 setSound(soundOn);
+startDotGrid();
 showTitle();
 
 // First visit: show how to play

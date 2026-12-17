@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <canvas class="matrix" id="matrix" aria-hidden="true"></canvas>
+
   <header class="topbar">
     <a class="wordmark" href="./" aria-label="rarebit home">rarebit<span class="wordmark-bit" aria-hidden="true"></span></a>
     <nav class="tools" aria-label="Game options">
@@ -77,6 +79,7 @@
         <button class="btn btn-primary" type="submit">Lock in</button>
       </form>
       <p class="fine" id="form-hint">Typos are fine. We’ll figure out what you meant.</p>
+      <ul class="tried" id="tried" aria-label="Answers you tried"></ul>
     </section>
 
     <!-- REVEAL -->
@@ -115,7 +118,7 @@
       <p class="best-pick" id="best-pick"></p>
 
       <div class="actions">
-        <button class="btn btn-primary" id="btn-share">Copy results</button>
+        <button class="btn btn-primary btn-icon" id="btn-share"><svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="share-label">Copy results</span></button>
         <button class="btn btn-secondary" id="btn-again">Practice round</button>
       </div>
       <p class="fine" id="share-status" role="status"></p>
