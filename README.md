@@ -9,6 +9,7 @@ Live: https://csp-krillion.alan-ht-wang.workers.dev/
 - **Daily round:** 5 prompts, 20 seconds each, the same for everyone that day. One try per day.
 - **Practice round:** 5 random prompts, as many times as you like. Doesn't count toward stats.
 - **Scoring:** points depend on how many players give that answer (`pointsFor` in `game.js`). Python ≈ 14, Haskell ≈ 97.
+- **Wrong answers bounce back:** if it isn't on the list, try again until time runs out.
 - **Autocorrect:** ignores case, spaces and punctuation, accepts other spellings ("JS" → JavaScript) and fixes typos ("javscript" → JavaScript). Short answers must be exact.
 - **Stats and streaks** are saved in the player's own browser.
 

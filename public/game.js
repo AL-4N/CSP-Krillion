@@ -243,7 +243,8 @@ const $ = (id) => document.getElementById(id);
 let mode = "daily";      // "daily" or "practice"
 let round = [];          // prompts in this round
 let current = 0;
-let results = [];        // { prompt, guess, points, answer, corrected }
+let results = [];        // { prompt, guess, points, answer, corrected, rejected }
+let rejected = [];       // wrong guesses on the current prompt
 let timerId = null;
 let deadline = 0;
 let lastTickSecond = null;
@@ -301,7 +302,7 @@ function startDaily() {
     results = today.results.map((r) => {
       const prompt = prompts[r.promptId];
       const answer = r.answerName ? prompt.answers.find((a) => a.name === r.answerName) || null : null;
-      return { prompt, guess: r.guess, points: r.points, answer, corrected: r.corrected };
+      return { prompt, guess: r.guess, points: r.points, answer, corrected: r.corrected, rejected: [] };
     });
     round = results.map((r) => r.prompt);
     showResults();
@@ -344,20 +345,61 @@ function showPrompt() {
   const prompt = round[current];
   renderRoundTrack();
   $("prompt-text").textContent = prompt.text;
+  rejected = [];
   $("answer-input").value = "";
+  $("answer-input").classList.remove("shake");
   $("form-hint").textContent = "Typos are fine. We’ll figure out what you meant.";
+  $("form-hint").classList.remove("hint-wrong");
   showScreen("prompt");
   $("answer-input").focus();
   startTimer();
 }
 
-function lockIn() {
+// Called when the player presses Enter. Wrong answers bounce back so they can try again.
+function trySubmit() {
   if (!$("screen-prompt").classList.contains("active")) return;
+  const input = $("answer-input");
+  const guess = input.value.trim();
+  if (guess === "") {
+    $("form-hint").textContent = "Type an answer first.";
+    return;
+  }
+  const result = scoreAnswer(guess, round[current]);
+  if (result.answer === null) {
+    rejectGuess(guess);
+    return;
+  }
+  lockIn(guess, result);
+}
+
+function rejectGuess(guess) {
+  const input = $("answer-input");
+  if (!rejected.includes(guess)) rejected.push(guess);
+  $("form-hint").textContent = `“${guess}” isn’t on the list. Try another answer.`;
+  $("form-hint").classList.add("hint-wrong");
+  input.classList.remove("shake");
+  void input.offsetWidth; // restart the shake animation
+  input.classList.add("shake");
+  input.select();
+  beep(150, 0, 0.12, 0.05);
+  beep(110, 0.1, 0.16, 0.05);
+}
+
+// Called when time runs out: score whatever is typed, if it's a real answer.
+function timeUp() {
+  if (!$("screen-prompt").classList.contains("active")) return;
+  const guess = $("answer-input").value.trim();
+  const result = guess === "" ? { points: 0, answer: null, corrected: false } : scoreAnswer(guess, round[current]);
+  lockIn(result.answer ? guess : "", result);
+}
+
+function lockIn(guess, result) {
   stopTimer();
   const prompt = round[current];
-  const guess = $("answer-input").value.trim();
-  const result = scoreAnswer(guess, prompt);
-  results.push({ prompt, guess, points: result.points, answer: result.answer, corrected: result.corrected });
+  results.push({
+    prompt, guess, points: result.points, answer: result.answer, corrected: result.corrected,
+    rejected: rejected.slice(),
+  });
   showReveal(results[results.length - 1]);
 }
 
@@ -397,7 +439,7 @@ function tick() {
   }
   lastTickSecond = secondsLeft;
   if (msLeft === 0) {
-    lockIn();
+    timeUp();
   }
 }
 
@@ -407,16 +449,18 @@ function showReveal(r) {
   $("reveal-q").textContent = r.prompt.text;
   $("reveal-answer").textContent = r.guess === "" ? "No answer" : r.guess;
 
+  const tries = r.rejected.length;
+  const triesNote = tries === 0 ? "" : ` Got it after ${tries} wrong ${tries === 1 ? "try" : "tries"}.`;
   if (r.answer && r.corrected) {
-    $("reveal-note").textContent = `Counted as ${r.answer.name}.`;
+    $("reveal-note").textContent = `Counted as ${r.answer.name}.` + triesNote;
   } else if (r.answer && normalize(r.guess, []) !== normalize(r.answer.name, [])) {
-    $("reveal-note").textContent = `Same as ${r.answer.name}.`;
-  } else if (!r.answer && r.guess !== "") {
-    $("reveal-note").textContent = "That one isn’t on our list, so it scores 0.";
-  } else if (r.guess === "") {
-    $("reveal-note").textContent = "Time ran out.";
+    $("reveal-note").textContent = `Same as ${r.answer.name}.` + triesNote;
+  } else if (r.answer) {
+    $("reveal-note").textContent = triesNote.trim();
+  } else if (tries > 0) {
+    $("reveal-note").textContent = `Time ran out. Not on the list: ${r.rejected.join(", ")}.`;
   } else {
-    $("reveal-note").textContent = "";
+    $("reveal-note").textContent = "Time ran out.";
   }
 
   $("reveal-points").textContent = "+0";
@@ -426,9 +470,7 @@ function showReveal(r) {
   fillRegister($("reveal-register"), cellsFor(r.points), tier.css, true);
   countUp($("reveal-points"), r.points);
 
-  $("reveal-said-by").textContent = r.answer
-    ? `About ${formatPct(r.answer.pct)} of players say ${r.answer.name}.`
-    : "";
+  renderCrowd(r, tier);
 
   renderAnswerBars(r);
   const rarest = r.prompt.answers.reduce((a, b) => (b.pct < a.pct ? b : a));
@@ -439,7 +481,86 @@ function showReveal(r) {
   $("btn-next").textContent = current + 1 < round.length ? "Next prompt" : "See results";
   showScreen("reveal");
   tierSound(r.points);
-  $("btn-next").focus();
+  window.scrollTo(0, 0);
+  $("btn-next").focus({ preventScroll: true });
+  if (r.points >= 75) burst(tier);
+}
+
+// ---------- Crowd: 100 players, lit up if they said the same thing as you ----------
+const CROWD_SIZE = 100;
+
+function renderCrowd(r, tier) {
+  const grid = $("crowd-grid");
+  const caption = $("crowd-caption");
+  $("crowd").hidden = !r.answer;
+  if (!r.answer) return;
+
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const same = r.answer.pct >= 1 ? Math.round(r.answer.pct) : 0;
+
+  // Scatter the matching players around the crowd, the same way each time for this answer
+  const random = seededRandom(r.answer.name.length * 9973 + Math.round(r.answer.pct * 100));
+  const order = [...Array(CROWD_SIZE).keys()];
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const youIndex = order[0];
+  const matching = new Set(order.slice(0, Math.max(1, same)));
+
+  grid.className = "crowd-grid " + tier.css + (same === 0 ? " alone" : "");
+  grid.innerHTML = "";
+  for (let i = 0; i < CROWD_SIZE; i++) {
+    const person = document.createElement("span");
+    person.className = "person";
+    if (matching.has(i)) {
+      person.classList.add("same");
+      person.style.setProperty("--delay", reduce ? "0ms" : `${200 + order.indexOf(i) * (same > 30 ? 12 : 35)}ms`);
+    }
+    if (i === youIndex) person.classList.add("you");
+    grid.appendChild(person);
+  }
+
+  if (same === 0) {
+    const oneIn = Math.round(100 / r.answer.pct);
+    caption.innerHTML = `Only about <strong>1 in ${oneIn.toLocaleString()}</strong> players say ${escapeHtml(r.answer.name)}. In a crowd of 100, it’s just you.`;
+  } else if (same === 1) {
+    caption.innerHTML = `About <strong>1 in 100</strong> players say ${escapeHtml(r.answer.name)}.`;
+  } else {
+    caption.innerHTML = `About <strong>${same} in 100</strong> players say ${escapeHtml(r.answer.name)}.`;
+  }
+}
+
+function escapeHtml(text) {
+  const div = document.createElement("div");
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// ---------- Burst of bits for rare and legendary answers ----------
+function burst(tier) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const sheet = $("sheet");
+  const from = $("reveal-points").getBoundingClientRect();
+  const box = sheet.getBoundingClientRect();
+  const layer = document.createElement("div");
+  layer.className = "burst " + tier.css;
+  layer.style.left = `${from.left - box.left + from.width / 2}px`;
+  layer.style.top = `${from.top - box.top + from.height / 2}px`;
+  const count = tier.css === "tier-legendary" ? 36 : 20;
+  for (let i = 0; i < count; i++) {
+    const bit = document.createElement("span");
+    const angle = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+    const distance = 70 + Math.random() * 120;
+    bit.style.setProperty("--dx", `${Math.cos(angle) * distance}px`);
+    bit.style.setProperty("--dy", `${Math.sin(angle) * distance}px`);
+    bit.style.setProperty("--spin", `${Math.random() * 540 - 270}deg`);
+    bit.style.setProperty("--size", `${6 + Math.random() * 8}px`);
+    bit.style.animationDelay = `${Math.random() * 80}ms`;
+    layer.appendChild(bit);
+  }
+  sheet.appendChild(layer);
+  setTimeout(() => layer.remove(), 1400);
 }
 
 function countUp(el, target) {
@@ -467,7 +588,7 @@ function renderAnswerBars(r) {
   const list = $("top-answers");
   list.innerHTML = "";
   const sorted = [...r.prompt.answers].sort((a, b) => b.pct - a.pct);
-  const shown = sorted.slice(0, 5);
+  const shown = sorted.slice(0, 4);
   if (r.answer && !shown.includes(r.answer)) {
     shown.push(r.answer);
   }
@@ -634,11 +755,7 @@ $("btn-sound").addEventListener("click", () => setSound(!soundOn));
 
 $("answer-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  if ($("answer-input").value.trim() === "") {
-    $("form-hint").textContent = "Type an answer first, or let the timer run out.";
-    return;
-  }
-  lockIn();
+  trySubmit();
 });
 
 // Close a dialog by clicking the dim area around it
