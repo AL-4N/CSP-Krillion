@@ -1,0 +1,177 @@
+/* ---------- Colors and fonts (change these to restyle the whole game) ---------- */
+:root {
+  --bg: #0e1013;
+  --card: #171a1f;
+  --line: #2a2f37;
+  --text: #ece9e2;
+  --muted: #8b919b;
+  --accent: #ffb000;          /* old-terminal amber */
+  --accent-text: #1a1200;
+
+  --tier-none: #5b616b;
+  --tier-common: #9aa3ad;
+  --tier-uncommon: #3fd0b5;
+  --tier-rare: #a98bff;
+  --tier-legendary: #ffb000;
+
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background:
+    linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 32px 32px,
+    var(--bg);
+  background-blend-mode: soft-light;
+  color: var(--text);
+  font-family: var(--sans);
+  line-height: 1.5;
+}
+
+.card {
+  width: 100%;
+  max-width: 560px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 36px 32px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+.mono { font-family: var(--mono); }
+
+/* Only the active screen shows */
+.screen { display: none; }
+.screen.active { display: block; animation: rise 0.25s ease-out; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ---------- Title screen ---------- */
+.logo {
+  font-family: var(--mono);
+  font-size: clamp(2.6rem, 9vw, 3.6rem);
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+.cursor { color: var(--accent); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+.tagline { color: var(--muted); margin: 4px 0 28px; font-size: 1.05rem; }
+
+.rules { padding-left: 1.2em; margin: 0 0 32px; }
+.rules li { margin-bottom: 8px; }
+.rules li::marker { color: var(--accent); font-family: var(--mono); }
+
+.streak { color: var(--muted); font-family: var(--mono); font-size: 0.9rem; margin: 16px 0 0; }
+
+/* ---------- Buttons and inputs ---------- */
+.btn {
+  font: 600 1rem var(--sans);
+  background: var(--accent);
+  color: var(--accent-text);
+  border: 0;
+  border-radius: 10px;
+  padding: 14px 22px;
+  cursor: pointer;
+  transition: transform 0.1s, filter 0.15s;
+}
+.btn:hover { filter: brightness(1.08); }
+.btn:active { transform: scale(0.97); }
+.btn:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+.button-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+
+.answer-row { display: flex; gap: 10px; }
+.answer-row input {
+  flex: 1;
+  min-width: 0;
+  font: 1.1rem var(--mono);
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.answer-row input:focus { outline: none; border-color: var(--accent); }
+
+.hint { color: var(--muted); font-size: 0.85rem; margin: 10px 0 0; min-height: 1.3em; }
+.label {
+  color: var(--muted);
+  font: 0.75rem var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin: 0 0 6px;
+}
+
+/* ---------- Prompt screen ---------- */
+.topline { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.9rem; }
+.timer-track { height: 6px; background: var(--bg); border-radius: 3px; margin: 8px 0 28px; overflow: hidden; }
+.timer-bar { height: 100%; width: 100%; background: var(--accent); transition: width 0.1s linear; }
+.timer-bar.low { background: #ff5d5d; }
+
+.prompt { font-size: clamp(1.5rem, 5vw, 2rem); line-height: 1.25; margin: 0 0 24px; }
+
+/* ---------- Reveal screen ---------- */
+.reveal-answer { font: 600 1.6rem var(--mono); margin: 0 0 18px; word-break: break-word; }
+.reveal-points { font-size: 3rem; font-weight: 700; margin: 0; line-height: 1; }
+.tier { font: 600 0.95rem var(--mono); margin: 6px 0 28px; }
+
+.tier-none      { color: var(--tier-none); }
+.tier-common    { color: var(--tier-common); }
+.tier-uncommon  { color: var(--tier-uncommon); }
+.tier-rare      { color: var(--tier-rare); }
+.tier-legendary { color: var(--tier-legendary); }
+
+.top-answers { list-style: none; padding: 0; margin: 0 0 28px; }
+.top-answers li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+  font-family: var(--mono);
+  font-size: 0.95rem;
+}
+.top-answers .bar { grid-column: 1 / -1; height: 4px; background: var(--bg); border-radius: 2px; overflow: hidden; }
+.top-answers .bar span { display: block; height: 100%; background: var(--tier-common); }
+
+/* ---------- Results screen ---------- */
+.final-score { font-size: 4rem; font-weight: 700; margin: 0 0 20px; line-height: 1; color: var(--accent); }
+.result-rows { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+.result-rows li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.95rem;
+}
+.result-rows .q { color: var(--muted); }
+.result-rows .a { font-family: var(--mono); text-align: right; }
+
+/* ---------- Small screens and reduced motion ---------- */
+@media (max-width: 480px) {
+  .card { padding: 28px 20px; }
+  .answer-row { flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor, .screen.active { animation: none; }
+  .timer-bar { transition: none; }
+}

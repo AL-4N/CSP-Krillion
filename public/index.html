@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>rarebit</title>
+  <meta name="description" content="A daily computer science trivia game. Any right answer scores. Rare ones score more.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="card">
+
+    <!-- TITLE SCREEN -->
+    <section id="screen-title" class="screen active">
+      <h1 class="logo">rarebit<span class="cursor">_</span></h1>
+      <p class="tagline">Any right answer scores. Rare ones score more.</p>
+
+      <ol class="rules">
+        <li>You get <strong id="rule-count">5 prompts</strong>, like “Name a programming language.”</li>
+        <li>You have <strong id="rule-seconds">20 seconds</strong> for each one.</li>
+        <li>Everyone says Python. Say Haskell.</li>
+      </ol>
+
+      <button id="btn-start" class="btn">Start today’s round</button>
+      <p class="streak" id="streak-text"></p>
+    </section>
+
+    <!-- PROMPT SCREEN -->
+    <section id="screen-prompt" class="screen">
+      <div class="topline">
+        <span id="progress-text" class="mono">Prompt 1 / 5</span>
+        <span id="timer-text" class="mono">20</span>
+      </div>
+      <div class="timer-track"><div id="timer-bar" class="timer-bar"></div></div>
+
+      <h2 id="prompt-text" class="prompt">…</h2>
+
+      <form id="answer-form" class="answer-row" autocomplete="off">
+        <input id="answer-input" type="text" placeholder="Your answer" maxlength="60" spellcheck="false" autocapitalize="off">
+        <button type="submit" class="btn">Lock in</button>
+      </form>
+      <p id="form-hint" class="hint">Press Enter to lock in.</p>
+    </section>
+
+    <!-- REVEAL SCREEN -->
+    <section id="screen-reveal" class="screen">
+      <p class="label">You said</p>
+      <p id="reveal-answer" class="reveal-answer">…</p>
+
+      <p id="reveal-points" class="reveal-points mono">+0</p>
+      <p id="reveal-tier" class="tier">Not on the list</p>
+
+      <p class="label">Most common answers</p>
+      <ul id="top-answers" class="top-answers"></ul>
+
+      <button id="btn-next" class="btn">Next</button>
+    </section>
+
+    <!-- RESULTS SCREEN -->
+    <section id="screen-results" class="screen">
+      <p class="label">Today’s score</p>
+      <p id="final-score" class="final-score mono">0</p>
+      <ul id="result-rows" class="result-rows"></ul>
+
+      <div class="button-row">
+        <button id="btn-share" class="btn">Copy results</button>
+        <button id="btn-again" class="btn btn-ghost">Play again</button>
+      </div>
+      <p id="share-status" class="hint"></p>
+    </section>
+
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
