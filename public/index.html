@@ -13,6 +13,8 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div class="bg-bits" id="bg-bits" aria-hidden="true"></div>
+
   <header class="topbar">
     <a class="wordmark" href="./" aria-label="rarebit home">rarebit<span class="wordmark-bit" aria-hidden="true"></span></a>
     <nav class="tools" aria-label="Game options">
@@ -27,6 +29,33 @@
       </button>
     </nav>
   </header>
+
+  <div class="stage">
+  <p class="bubble" id="bubble" role="status" aria-live="polite"></p>
+  <button class="mascot" id="mascot" type="button" aria-label="Bit, the rarebit mascot. Click for a tip." data-eyes="normal" data-mouth="smile">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <g class="bit-body">
+        <rect class="bit-fill" x="6" y="8" width="52" height="50" rx="13"/>
+        <rect class="bit-shine" x="12" y="13" width="11" height="5" rx="2.5"/>
+        <g class="cheeks"><ellipse cx="16.5" cy="41" rx="3.8" ry="2.4"/><ellipse cx="47.5" cy="41" rx="3.8" ry="2.4"/></g>
+        <g class="eyes eyes-normal"><circle cx="24" cy="31" r="4.3"/><circle cx="40" cy="31" r="4.3"/></g>
+        <g class="eyes eyes-happy"><path d="M19.5 33q4.5-7 9 0"/><path d="M35.5 33q4.5-7 9 0"/></g>
+        <g class="eyes eyes-wide"><circle class="eye-white" cx="24" cy="30" r="6.5"/><circle cx="24" cy="30" r="3"/><circle class="eye-white" cx="40" cy="30" r="6.5"/><circle cx="40" cy="30" r="3"/></g>
+        <g class="eyes eyes-star">
+          <g transform="translate(24 31)"><path d="M0-6.5L1.66-2.28L6.18-2.01L2.68.87L3.82 5.26L0 2.82L-3.82 5.26L-2.68.87L-6.18-2.01L-1.66-2.28Z"/></g>
+          <g transform="translate(40 31)"><path d="M0-6.5L1.66-2.28L6.18-2.01L2.68.87L3.82 5.26L0 2.82L-3.82 5.26L-2.68.87L-6.18-2.01L-1.66-2.28Z"/></g>
+        </g>
+        <g class="eyes eyes-x"><path d="M20 27l8 8M28 27l-8 8"/><path d="M36 27l8 8M44 27l-8 8"/></g>
+        <path class="mouth mouth-smile" d="M26 42q6 5.5 12 0"/>
+        <path class="mouth mouth-flat" d="M27 44h10"/>
+        <path class="mouth mouth-frown" d="M26 47q6-5.5 12 0"/>
+        <ellipse class="mouth mouth-o" cx="32" cy="45" rx="3.6" ry="4.4"/>
+        <path class="mouth mouth-grin" d="M23.5 40h17q0 10-8.5 10t-8.5-10z"/>
+        <path class="mouth mouth-wavy" d="M24 45q2-2.5 4 0t4 0 4 0 4 0"/>
+        <path class="sweat" d="M53 12q4.5 6.5 0 9.5q-4.5-3 0-9.5z"/>
+      </g>
+    </svg>
+  </button>
 
   <main class="sheet" id="sheet">
     <div class="timer-track" aria-hidden="true"><div class="timer-bar" id="timer-bar"></div></div>
@@ -103,6 +132,7 @@
     <section class="screen" id="screen-results" aria-labelledby="results-heading">
       <h2 class="results-heading" id="results-heading">Today’s round</h2>
       <p class="total"><span class="total-number" id="final-score">0</span><span class="total-max" id="final-max">/ 500</span></p>
+      <p class="rank" id="rank"></p>
 
       <ol class="tiles" id="result-tiles" aria-label="Points for each prompt"></ol>
       <ul class="result-rows" id="result-rows"></ul>
@@ -116,6 +146,7 @@
       <p class="fine" id="next-daily"></p>
     </section>
   </main>
+  </div>
 
   <p class="credit">Popularity numbers are early estimates and will change as people play.</p>
 

@@ -235,6 +235,108 @@ function tierSound(points) {
 
 
 // ====================================================================
+// Bit, the mascot
+// ====================================================================
+
+const MOODS = {
+  idle:      { eyes: "normal", mouth: "smile" },
+  nervous:   { eyes: "wide",   mouth: "wavy",  sweat: true },
+  wrong:     { eyes: "wide",   mouth: "o" },
+  dizzy:     { eyes: "x",      mouth: "wavy" },
+  sad:       { eyes: "normal", mouth: "frown" },
+  meh:       { eyes: "normal", mouth: "flat" },
+  happy:     { eyes: "happy",  mouth: "smile", cheeks: true },
+  excited:   { eyes: "happy",  mouth: "grin",  cheeks: true },
+  legendary: { eyes: "star",   mouth: "grin",  cheeks: true },
+};
+
+const LINES = {
+  hello:     ["Hi, I’m Bit! Rare answers make me happy.", "Back for more? Let’s get weird.", "Everyone says Python. Don’t be everyone."],
+  start:     ["Skip the obvious one.", "Go niche.", "Think weird.", "What would nobody say?"],
+  hurry:     ["Hurry!!", "5 seconds!", "Type something!!"],
+  wrong:     ["Nope, not on the list.", "Never heard of it. Try another!", "Hmm, that’s not one of ours."],
+  none:      ["Time’s up! Shake it off.", "Oof. Next one!", "Too slow… I believe in you though."],
+  common:    ["You and everyone else.", "Classic. Safe. A little boring.", "The crowd agrees with you."],
+  uncommon:  ["Ooh, off the beaten path.", "Nice, not bad at all.", "A respectable pick."],
+  rare:      ["Now that’s a rare one!", "Big brain energy.", "Fancy! Very fancy."],
+  legendary: ["Who even knows that?!", "Legendary. I’m framing this.", "Nobody saw that coming!", "Certified deep cut!"],
+  poke:      ["Hey! That tickles.", "Tip: typos are fine, I’ll figure it out.", "Tip: short answers like “ip” must be exact.", "Tip: if it bounces, try another answer.", "Beep boop. I’m a bit."],
+};
+
+let bubbleTimer = null;
+
+function pick(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+function setMood(name, motion) {
+  const mascot = $("mascot");
+  const mood = MOODS[name] || MOODS.idle;
+  mascot.dataset.eyes = mood.eyes;
+  mascot.dataset.mouth = mood.mouth;
+  mascot.classList.toggle("cheeky", Boolean(mood.cheeks));
+  mascot.classList.toggle("sweaty", Boolean(mood.sweat));
+  mascot.classList.remove("pop", "jump", "shake", "droop");
+  if (motion) {
+    void mascot.offsetWidth; // restart the animation
+    mascot.classList.add(motion);
+  }
+}
+
+// Show a speech bubble. stayMs = 0 keeps it up until the next line.
+function say(text, stayMs = 2600) {
+  const bubble = $("bubble");
+  clearTimeout(bubbleTimer);
+  bubble.classList.remove("show");
+  void bubble.offsetWidth;
+  bubble.textContent = text;
+  bubble.classList.add("show");
+  if (stayMs > 0) {
+    bubbleTimer = setTimeout(() => bubble.classList.remove("show"), stayMs);
+  }
+}
+
+function lookAt(x, y) {
+  $("mascot").style.setProperty("--lx", `${x}px`);
+  $("mascot").style.setProperty("--ly", `${y}px`);
+}
+
+const TIER_MOODS = {
+  "tier-none":      { mood: "dizzy",     motion: "droop", lines: "none" },
+  "tier-common":    { mood: "meh",       motion: "pop",   lines: "common" },
+  "tier-uncommon":  { mood: "happy",     motion: "pop",   lines: "uncommon" },
+  "tier-rare":      { mood: "excited",   motion: "jump",  lines: "rare" },
+  "tier-legendary": { mood: "legendary", motion: "jump",  lines: "legendary" },
+};
+
+function rankFor(total, max) {
+  const share = max > 0 ? total / max : 0;
+  if (share >= 0.8) return { title: "Rarity legend", mood: "legendary", motion: "jump", line: "That was incredible. Are you even human?" };
+  if (share >= 0.6) return { title: "Deep-cut collector", mood: "excited", motion: "jump", line: "So many rare picks! I’m impressed." };
+  if (share >= 0.4) return { title: "Off the beaten path", mood: "happy", motion: "pop", line: "Nice round! A few real gems in there." };
+  if (share >= 0.2) return { title: "Getting curious", mood: "meh", motion: "pop", line: "Not bad! Go weirder next time." };
+  return { title: "One of the crowd", mood: "sad", motion: "droop", line: "Everyone said that too… try going niche!" };
+}
+
+function makeBackgroundBits() {
+  const layer = $("bg-bits");
+  for (let i = 0; i < 18; i++) {
+    const bit = document.createElement("span");
+    const size = 8 + Math.random() * 26;
+    bit.style.width = `${size}px`;
+    bit.style.height = `${size}px`;
+    bit.style.left = `${Math.random() * 100}%`;
+    bit.style.setProperty("--dur", `${22 + Math.random() * 26}s`);
+    bit.style.setProperty("--delay", `${-Math.random() * 40}s`);
+    bit.style.setProperty("--o", (0.06 + Math.random() * 0.12).toFixed(2));
+    bit.style.setProperty("--turn", `${Math.random() * 360 - 180}deg`);
+    if (i % 5 === 0) bit.classList.add("gold");
+    layer.appendChild(bit);
+  }
+}
+
+
+// ====================================================================
 // Screens
 // ====================================================================
 
@@ -292,6 +394,9 @@ function showTitle() {
       : `${prompts.length} prompts in the bank. Five new ones every day.`;
   stopTimer();
   showScreen("title");
+  setMood("idle", "pop");
+  lookAt(0, 0);
+  say(pick(LINES.hello), 0);
 }
 
 // ---------- Round flow ----------
@@ -351,7 +456,11 @@ function showPrompt() {
   $("form-hint").textContent = "Typos are fine. We’ll figure out what you meant.";
   $("form-hint").classList.remove("hint-wrong");
   showScreen("prompt");
+  window.scrollTo(0, 0);
   $("answer-input").focus();
+  setMood("idle", "pop");
+  lookAt(0, 0);
+  say(pick(LINES.start), 1800);
   startTimer();
 }
 
@@ -383,6 +492,13 @@ function rejectGuess(guess) {
   input.select();
   beep(150, 0, 0.12, 0.05);
   beep(110, 0.1, 0.16, 0.05);
+  setMood("wrong", "shake");
+  say(pick(LINES.wrong), 1800);
+  setTimeout(() => {
+    if ($("screen-prompt").classList.contains("active")) {
+      setMood($("sheet").classList.contains("hurry") ? "nervous" : "idle");
+    }
+  }, 1100);
 }
 
 // Called when time runs out: score whatever is typed, if it's a real answer.
@@ -436,6 +552,10 @@ function tick() {
   $("sheet").classList.toggle("hurry", msLeft <= 5000);
   if (secondsLeft <= 5 && secondsLeft > 0 && secondsLeft !== lastTickSecond) {
     beep(880, 0, 0.04, 0.03);
+    if (secondsLeft === 5) {
+      setMood("nervous", "pop");
+      say(pick(LINES.hurry), 1500);
+    }
   }
   lastTickSecond = secondsLeft;
   if (msLeft === 0) {
@@ -484,6 +604,10 @@ function showReveal(r) {
   window.scrollTo(0, 0);
   $("btn-next").focus({ preventScroll: true });
   if (r.points >= 75) burst(tier);
+  const reaction = TIER_MOODS[tier.css];
+  setMood(reaction.mood, reaction.motion);
+  lookAt(0, 0);
+  say(pick(LINES[reaction.lines]), 3200);
 }
 
 // ---------- Crowd: 100 players, lit up if they said the same thing as you ----------
@@ -563,18 +687,18 @@ function burst(tier) {
   setTimeout(() => layer.remove(), 1400);
 }
 
-function countUp(el, target) {
+function countUp(el, target, prefix = "+") {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduce || target === 0) {
-    el.textContent = "+" + target;
+    el.textContent = prefix + target;
     return;
   }
   const start = performance.now();
-  const duration = 600;
+  const duration = prefix === "" ? 900 : 600;
   function step(now) {
     const t = Math.min(1, (now - start) / duration);
     const eased = 1 - Math.pow(1 - t, 3);
-    el.textContent = "+" + Math.round(target * eased);
+    el.textContent = prefix + Math.round(target * eased);
     if (t < 1) requestAnimationFrame(step);
   }
   requestAnimationFrame(step);
@@ -653,10 +777,12 @@ function showResults() {
   tiles.innerHTML = "";
   const rows = $("result-rows");
   rows.innerHTML = "";
-  results.forEach((r) => {
+  results.forEach((r, i) => {
     const tier = rarityTier(r.points);
     const tile = document.createElement("li");
     tile.className = "tile " + tier.css;
+    tile.style.setProperty("--i", i);
+    beep(r.points <= 0 ? 196 : 330 + r.points * 4, 0.15 + i * 0.16, 0.08, 0.04);
     tile.textContent = r.points;
     tile.setAttribute("aria-label", `${r.points} points, ${tier.name}`);
     tiles.appendChild(tile);
@@ -680,6 +806,15 @@ function showResults() {
   $("next-daily").textContent = mode === "daily" ? nextDailyText() : "";
   stopTimer();
   showScreen("results");
+  window.scrollTo(0, 0);
+
+  const rank = rankFor(total, round.length * 100);
+  $("rank").textContent = rank.title;
+  countUp($("final-score"), total, "");
+  setTimeout(() => {
+    setMood(rank.mood, rank.motion);
+    say(rank.line, 0);
+  }, 150 + results.length * 160);
 }
 
 function nextDailyText() {
@@ -758,6 +893,27 @@ $("answer-form").addEventListener("submit", (event) => {
   trySubmit();
 });
 
+// Bit watches you type, then looks back up
+let lookTimer = null;
+$("answer-input").addEventListener("input", () => {
+  if ($("sheet").classList.contains("hurry")) return;
+  lookAt(-2.5, 3);
+  clearTimeout(lookTimer);
+  lookTimer = setTimeout(() => lookAt(0, 0), 900);
+});
+
+// Poke Bit for a tip
+$("mascot").addEventListener("click", () => {
+  const happyBefore = $("mascot").dataset.eyes;
+  setMood("happy", "pop");
+  say(pick(LINES.poke), 2600);
+  beep(660, 0, 0.06, 0.04);
+  beep(990, 0.07, 0.06, 0.04);
+  setTimeout(() => {
+    if (happyBefore === "normal") setMood($("sheet").classList.contains("hurry") ? "nervous" : "idle");
+  }, 1200);
+});
+
 // Close a dialog by clicking the dim area around it
 document.querySelectorAll("dialog").forEach((dialog) => {
   dialog.addEventListener("click", (event) => {
@@ -766,6 +922,7 @@ document.querySelectorAll("dialog").forEach((dialog) => {
 });
 
 setSound(soundOn);
+makeBackgroundBits();
 showTitle();
 
 // First visit: show how to play
