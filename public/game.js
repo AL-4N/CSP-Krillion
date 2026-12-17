@@ -248,6 +248,7 @@ let rejected = [];       // wrong guesses on the current prompt
 let timerId = null;
 let deadline = 0;
 let lastTickSecond = null;
+let locking = false;     // true for the short moment between locking in and the reveal
 
 // ---------- Motion helpers ----------
 let sceneTimers = [];   // timeouts for the current screen's animation, cancelled when the screen changes
@@ -274,9 +275,132 @@ function replay(el, className) {
 
 function showScreen(name) {
   clearScene();
+  const sheet = $("sheet");
+  const fromHeight = sheet.getBoundingClientRect().height;
+  sheet.getAnimations().forEach((a) => { if (a.id === "morph") a.cancel(); });
   document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
   $("screen-" + name).classList.add("active");
-  $("sheet").dataset.screen = name;
+  sheet.dataset.screen = name;
+  morphHeight(sheet, fromHeight);
+}
+
+// The card grows or shrinks to fit the new screen instead of jumping
+function morphHeight(el, fromHeight) {
+  if (reduceMotion() || !el.animate || fromHeight === 0) return;
+  const toHeight = el.getBoundingClientRect().height;
+  if (Math.abs(toHeight - fromHeight) < 4) return;
+  const anim = el.animate(
+    [{ height: fromHeight + "px" }, { height: toHeight + "px" }],
+    { duration: 480, easing: "cubic-bezier(0.2, 0.75, 0.25, 1)" }
+  );
+  anim.id = "morph";
+}
+
+// Split a heading into words that can rise into view one at a time
+function splitWords(heading, text) {
+  heading.textContent = "";
+  heading.setAttribute("aria-label", text);
+  text.split(" ").forEach((word, i) => {
+    const box = document.createElement("span");
+    box.className = "w";
+    box.setAttribute("aria-hidden", "true");
+    const inner = document.createElement("span");
+    inner.textContent = word;
+    inner.style.setProperty("--w", i);
+    box.appendChild(inner);
+    heading.appendChild(box);
+    heading.appendChild(document.createTextNode(" "));
+  });
+}
+
+// Text that unscrambles from random symbols, left to right
+const GLYPHS = "01<>/{}[]#*+=_?";
+
+function decodeText(el, text) {
+  const token = (el.decodeToken || 0) + 1;
+  el.decodeToken = token;
+  el.innerHTML = '<span class="visually-hidden"></span><span aria-hidden="true"></span>';
+  el.firstChild.textContent = text;
+  const shown = el.lastChild;
+  const chars = [...text];
+  if (reduceMotion() || chars.length > 40) {
+    shown.textContent = text;
+    return;
+  }
+  const start = performance.now();
+  const LEAD = 160;     // ms of pure scramble before letters start settling
+  const STEP = 38;      // ms between letters settling
+  let lastSwap = -1000;
+  let scrambled = "";
+  function frame(now) {
+    if (el.decodeToken !== token) return;
+    const settled = Math.max(0, Math.min(chars.length, Math.floor((now - start - LEAD) / STEP)));
+    const left = chars.length - settled;
+    if (now - lastSwap > 50) {
+      lastSwap = now;
+      scrambled = chars.slice(settled).map((c) => c === " " ? " " : GLYPHS[Math.floor(Math.random() * GLYPHS.length)]).join("");
+    } else {
+      scrambled = scrambled.slice(scrambled.length - left);
+    }
+    shown.innerHTML = escapeHtml(chars.slice(0, settled).join(""))
+      + (left > 0 ? `<span class="glyphs">${escapeHtml(scrambled)}</span>` : "");
+    if (left > 0) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+// A number whose digits roll into place like an odometer
+function rollNumber(el, value) {
+  const text = String(value);
+  el.innerHTML = '<span class="visually-hidden"></span><span class="roll" aria-hidden="true"></span>';
+  el.firstChild.textContent = text;
+  const roll = el.lastChild;
+  if (reduceMotion() || !roll.animate) {
+    roll.textContent = text;
+    return;
+  }
+  [...text].forEach((digit, i) => {
+    const column = document.createElement("span");
+    column.className = "roll-col";
+    column.textContent = digit;                     // invisible copy that sets the size and baseline
+    const strip = document.createElement("span");
+    strip.className = "roll-strip";
+    strip.textContent = "01234567890123456789";     // two turns of the wheel
+    column.appendChild(strip);
+    roll.appendChild(column);
+    const stop = 10 + Number(digit);
+    strip.animate(
+      [{ transform: "translateY(0)" }, { transform: `translateY(-${stop * 5}%)` }],
+      { duration: 900 + i * 260, delay: 150, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "both" }
+    );
+  });
+}
+
+// Small squares that burst out of an element, for rare and legendary picks
+function burst(anchor, tierCss, count) {
+  if (reduceMotion() || !anchor.animate) return;
+  const host = $("sheet");
+  const hostBox = host.getBoundingClientRect();
+  const box = anchor.getBoundingClientRect();
+  const x = box.left + box.width / 2 - hostBox.left;
+  const y = box.top + box.height / 2 - hostBox.top;
+  for (let i = 0; i < count; i++) {
+    const bit = document.createElement("span");
+    bit.className = "bit " + tierCss;
+    bit.style.left = x + "px";
+    bit.style.top = y + "px";
+    host.appendChild(bit);
+    const angle = (i / count) * Math.PI * 2 + Math.random() * 0.6;
+    const distance = 46 + Math.random() * 54;
+    const dx = Math.cos(angle) * distance;
+    const dy = Math.sin(angle) * distance * 0.75;
+    const spin = Math.round(Math.random() * 240 - 120);
+    const anim = bit.animate([
+      { transform: "translate(-50%, -50%) scale(1)", opacity: 1 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.3) rotate(${spin}deg)`, opacity: 0 },
+    ], { duration: 650 + Math.random() * 350, easing: "cubic-bezier(0.15, 0.7, 0.3, 1)" });
+    anim.onfinish = () => bit.remove();
+  }
 }
 
 function fillRegister(el, cellsLit, tierCss, animate) {
@@ -315,6 +439,9 @@ function showTitle() {
       ? `You’re on a ${stats.streak}-day streak. Keep it going.`
       : `${prompts.length} prompts in the bank. Five new ones every day.`;
   stopTimer();
+  const hero = $("title-heading");
+  hero.dataset.text = hero.dataset.text || hero.textContent;
+  splitWords(hero, hero.dataset.text);
   showScreen("title");
   playDemo();
 }
@@ -406,7 +533,12 @@ function renderRoundTrack() {
 function showPrompt() {
   const prompt = round[current];
   renderRoundTrack();
-  setPromptText(prompt.text);
+  splitWords($("prompt-text"), prompt.text);
+  locking = false;
+  $("answer-form").classList.remove("locked", "expired");
+  $("btn-lock").classList.remove("locked", "expired");
+  $("lock-label").textContent = "Lock in";
+  $("answer-input").readOnly = false;
   rejected = [];
   $("tried").innerHTML = "";
   $("answer-input").value = "";
@@ -419,27 +551,9 @@ function showPrompt() {
   startTimer();
 }
 
-// Each word sits in its own clipped box so it can rise into view.
-function setPromptText(text) {
-  const heading = $("prompt-text");
-  heading.textContent = "";
-  heading.setAttribute("aria-label", text);
-  text.split(" ").forEach((word, i) => {
-    const box = document.createElement("span");
-    box.className = "w";
-    box.setAttribute("aria-hidden", "true");
-    const inner = document.createElement("span");
-    inner.textContent = word;
-    inner.style.setProperty("--w", i);
-    box.appendChild(inner);
-    heading.appendChild(box);
-    heading.appendChild(document.createTextNode(" "));
-  });
-}
-
 // Called when the player presses Enter. Wrong answers bounce back so they can try again.
 function trySubmit() {
-  if (!$("screen-prompt").classList.contains("active")) return;
+  if (locking || !$("screen-prompt").classList.contains("active")) return;
   const input = $("answer-input");
   const guess = input.value.trim();
   if (guess === "") {
@@ -474,20 +588,29 @@ function rejectGuess(guess) {
 
 // Called when time runs out: score whatever is typed, if it's a real answer.
 function timeUp() {
-  if (!$("screen-prompt").classList.contains("active")) return;
+  if (locking || !$("screen-prompt").classList.contains("active")) return;
   const guess = $("answer-input").value.trim();
   const result = guess === "" ? { points: 0, answer: null, corrected: false } : scoreAnswer(guess, round[current]);
   lockIn(result.answer ? guess : "", result);
 }
 
 function lockIn(guess, result) {
+  if (locking) return;
+  locking = true;
   stopTimer();
   const prompt = round[current];
   results.push({
     prompt, guess, points: result.points, answer: result.answer, corrected: result.corrected,
     rejected: rejected.slice(),
   });
-  showReveal(results[results.length - 1]);
+  // A short beat that confirms the answer is in before the reveal
+  const state = result.answer ? "locked" : "expired";
+  $("answer-form").classList.add(state);
+  $("btn-lock").classList.add(state);
+  $("lock-label").textContent = result.answer ? "Locked in" : "Time’s up";
+  $("answer-input").readOnly = true;
+  beep(result.answer ? 660 : 220, 0, 0.06, 0.04);
+  later(() => showReveal(results[results.length - 1]), 420);
 }
 
 function nextPrompt() {
@@ -537,7 +660,7 @@ function tick() {
 function showReveal(r) {
   const tier = rarityTier(r.points);
   $("reveal-q").textContent = r.prompt.text;
-  $("reveal-answer").textContent = r.guess === "" ? "No answer" : r.guess;
+  decodeText($("reveal-answer"), r.guess === "" ? "No answer" : r.guess);
 
   const tries = r.rejected.length;
   const triesNote = tries === 0 ? "" : ` Got it after ${tries} wrong ${tries === 1 ? "try" : "tries"}.`;
@@ -584,6 +707,7 @@ function showReveal(r) {
     if (r.points >= 75) {
       replay($("reveal-register"), "sheen");
       replay($("reveal-tier"), "sheen");
+      burst($("reveal-tier"), tier.css, r.points >= 90 ? 16 : 10);
     }
     if (r.points >= 90) replay($("reveal-points"), "glow");
   }, 820);
@@ -766,7 +890,7 @@ function showResults() {
   window.scrollTo(0, 0);
 
   $("rank").textContent = roundSummary(total);
-  countUp($("final-score"), total, "");
+  rollNumber($("final-score"), total);
 }
 
 // One plain-language line about how the round went.

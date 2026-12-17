@@ -377,6 +377,13 @@ button { font: inherit; color: inherit; }
 @property --body { syntax: "<color>"; inherits: true; initial-value: #E2E6F2; }
 
 .person.you::before, .person.you::after { box-shadow: 0 0 0 1.5px var(--ink); }
+.person.same.you {
+  z-index: 1;
+  animation: light-up 0.2s ease var(--delay, 0ms) forwards, you-pop 0.7s var(--ease-spring) var(--delay, 0ms) both;
+}
+@keyframes you-pop {
+  45% { transform: translateY(-30%) scale(1.6); }
+}
 .crowd-grid.alone .person:not(.you) { opacity: 0.6; }
 
 
@@ -583,8 +590,8 @@ body { position: relative; }
 @keyframes caret { 50% { opacity: 0; } }
 
 /* Question text rises in word by word */
-.prompt .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.1em; margin-bottom: -0.1em; }
-.prompt .w > span {
+.hero .w, .prompt .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.1em; margin-bottom: -0.1em; }
+.hero .w > span, .prompt .w > span {
   display: inline-block;
   animation: word-up 0.6s var(--ease-out) both;
   animation-delay: calc(var(--w, 0) * 45ms + 60ms);
@@ -621,7 +628,7 @@ body { position: relative; }
   text-decoration-thickness: 1.5px;
   animation: chip-in 0.35s var(--ease-spring) both;
 }
-@keyframes chip-in { from { transform: scale(0.6); opacity: 0; } }
+@keyframes chip-in { from { transform: translateY(-16px) scale(0.7); opacity: 0; } }
 
 /* Reveal: the tier lands after the count-up finishes */
 .tier-name { opacity: 0; transform: scale(0.6); }
@@ -657,7 +664,12 @@ body { position: relative; }
 
 /* Results */
 .tile { animation: tile-in 0.55s var(--ease-spring) backwards; animation-delay: calc(var(--i, 0) * 90ms + 120ms); }
-@keyframes tile-in { from { opacity: 0; transform: translateY(12px) scale(0.85); } }
+.tiles { perspective: 600px; }
+.tile { transform-origin: 50% 0%; }
+@keyframes tile-in {
+  from { opacity: 0; transform: rotateX(-85deg) translateY(-6px); }
+  60%  { opacity: 1; }
+}
 .tile.sheen { --sheen-delay: calc(var(--i, 0) * 90ms + 700ms); }
 .result-rows li { animation: enter 0.45s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms + 350ms); }
 
@@ -673,6 +685,61 @@ body { position: relative; }
 dialog[open] { animation: dialog-in 0.3s var(--ease-out); }
 dialog[open]::backdrop { animation: fade 0.3s ease; }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(12px) scale(0.97); } }
+
+/* Lock-in: a short confirmation before the reveal */
+.btn.locked { background: var(--signal); color: #fff; }
+.btn.expired { background: var(--hurry); color: #fff; }
+.btn.locked .check { display: inline-block; }
+.btn.locked .check path { stroke-dasharray: 24; animation: draw 0.35s var(--ease-out) both; }
+.answer-form.locked .answer-input {
+  border-color: var(--signal);
+  box-shadow: 0 0 0 3px rgba(31, 62, 240, 0.15);
+  animation: press 0.4s var(--ease-out);
+}
+.answer-form.expired .answer-input { border-color: var(--hurry); color: var(--ink-soft); }
+@keyframes press { 40% { transform: scale(0.985); } }
+
+/* Scrambled letters while an answer decodes */
+.glyphs { color: var(--signal); opacity: 0.55; }
+
+/* Odometer digits for the round total */
+.roll-col {
+  position: relative;
+  display: inline-block;
+  color: transparent;
+  clip-path: inset(0 -0.1em);
+}
+.roll-strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-all;
+  line-break: anywhere;
+}
+
+/* Bits that burst from a rare or legendary pick */
+.bit {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--tier-color);
+  pointer-events: none;
+  z-index: 3;
+}
+.score-line { position: relative; z-index: 2; }
+
+/* Dialog contents arrive in order */
+dialog[open] :is(.help-list li, .tier-key > div, .stat-grid > div) { animation: enter 0.4s var(--ease-out) both; }
+dialog[open] :is(.help-list li, .tier-key > div, .stat-grid > div):nth-child(1) { animation-delay: 80ms; }
+dialog[open] :is(.help-list li, .tier-key > div, .stat-grid > div):nth-child(2) { animation-delay: 130ms; }
+dialog[open] :is(.help-list li, .tier-key > div, .stat-grid > div):nth-child(3) { animation-delay: 180ms; }
+dialog[open] :is(.help-list li, .tier-key > div, .stat-grid > div):nth-child(4) { animation-delay: 230ms; }
+dialog[open] :is(.help-list li, .tier-key > div, .stat-grid > div):nth-child(5) { animation-delay: 280ms; }
+dialog[open] :is(.help-list li, .tier-key > div, .stat-grid > div):nth-child(n+6) { animation-delay: 330ms; }
 
 /* ---------- Small screens ---------- */
 @media (max-width: 520px) {
