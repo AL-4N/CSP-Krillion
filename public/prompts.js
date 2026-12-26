@@ -5,9 +5,15 @@
     text     the question
     answers  a list of [name, pct, "other spellings, comma separated"]
              pct = roughly what percent of players give that answer
+    topic    which AP CSP Big Idea it belongs to:
+             create, data, algorithms, systems or impact
+    note     a study note shown after the player answers
     ignore   (optional) words that don't matter, e.g. "sort" so that
              "bubble" and "bubble sort" count as the same answer
     exact    (optional) true = no typo fixing (short answers like "ip")
+
+  Add new prompts at the END of the list. Saved rounds and challenge links
+  remember prompts by their position.
 
   The pct numbers are rough guesses, not real data yet.
   Swap them for class-poll results or real player counts when you have them.
@@ -16,6 +22,8 @@
 const PROMPTS = [
   {
     text: "Name a programming language",
+    topic: "algorithms",
+    note: "The AP exam uses its own pseudocode, so it doesn’t matter which language your class learns.",
     answers: [
       ["Python", 28, "py, python3"], ["JavaScript", 18, "js"], ["Java", 14], ["C++", 9, "cpp, c plus plus"],
       ["C", 6], ["C#", 5, "c sharp, csharp"], ["Scratch", 3], ["Swift", 2], ["Rust", 2], ["Go", 2, "golang"],
@@ -28,6 +36,8 @@ const PROMPTS = [
   },
   {
     text: "Name a logic gate",
+    topic: "algorithms",
+    note: "NOT, AND and OR are the logical operators in AP pseudocode. NAND on its own is enough to build all three.",
     ignore: ["gate"],
     answers: [
       ["AND", 35], ["OR", 30], ["NOT", 15, "inverter"], ["XOR", 8, "exclusive or"], ["NAND", 6], ["NOR", 4],
@@ -37,6 +47,8 @@ const PROMPTS = [
   },
   {
     text: "Name a sorting algorithm",
+    topic: "algorithms",
+    note: "Binary search only works on sorted data, which is a big reason to sort a list first.",
     ignore: ["sort", "sorting", "algorithm"],
     answers: [
       ["Bubble sort", 30], ["Merge sort", 18, "mergesort"], ["Quicksort", 15, "quick sort, quick"],
@@ -50,6 +62,8 @@ const PROMPTS = [
   },
   {
     text: "Name a file extension",
+    topic: "data",
+    note: "An extension is only a hint. Every file is a sequence of bits, and the program decides how to read them.",
     exact: true,
     answers: [
       [".txt", 15], [".exe", 10], [".jpg", 10, "jpeg"], [".png", 9], [".pdf", 9], [".mp3", 6], [".mp4", 6],
@@ -63,6 +77,8 @@ const PROMPTS = [
   },
   {
     text: "Name a computer input device",
+    topic: "create",
+    note: "Program input can be touch, sound, images or text. It can come from a person, a device or another program.",
     answers: [
       ["Keyboard", 35], ["Mouse", 30], ["Microphone", 7, "mic"], ["Touchscreen", 6], ["Webcam", 5, "camera"],
       ["Trackpad", 4, "touchpad"], ["Scanner", 3], ["Game controller", 3, "controller, gamepad"], ["Stylus", 1.5, "pen"],
@@ -74,6 +90,8 @@ const PROMPTS = [
   },
   {
     text: "Name a computer output device",
+    topic: "create",
+    note: "What a program outputs usually depends on its input or on what it has stored so far.",
     answers: [
       ["Monitor", 38, "screen, display"], ["Printer", 22], ["Speakers", 18, "speaker"],
       ["Headphones", 10, "headphone, earbuds, headset"], ["Projector", 5], ["VR headset", 1.5],
@@ -83,6 +101,8 @@ const PROMPTS = [
   },
   {
     text: "Name a social media platform",
+    topic: "impact",
+    note: "The same feature can help and harm. A feed that connects people can also spread misinformation its makers never planned for.",
     answers: [
       ["Instagram", 22, "insta, ig"], ["TikTok", 20], ["Snapchat", 12, "snap"], ["X", 10, "twitter"],
       ["Facebook", 8, "fb"], ["YouTube", 7], ["Reddit", 5], ["Discord", 4], ["Pinterest", 2], ["LinkedIn", 2],
@@ -94,6 +114,8 @@ const PROMPTS = [
   },
   {
     text: "Name a web browser",
+    topic: "systems",
+    note: "The web and the internet are different things. The web is a system of linked pages that runs on top of the internet.",
     answers: [
       ["Chrome", 45, "google chrome"], ["Safari", 22], ["Firefox", 12, "mozilla"], ["Edge", 8, "microsoft edge"],
       ["Opera", 3, "opera gx"], ["Brave", 3], ["Internet Explorer", 2.5, "ie"], ["Arc", 1.5],
@@ -104,6 +126,8 @@ const PROMPTS = [
   },
   {
     text: "Name an operating system",
+    topic: "systems",
+    note: "An operating system shares the processor between programs, so several seem to run at once even on a single core.",
     answers: [
       ["Windows", 32], ["macOS", 22, "mac os, mac, osx, os x"], ["Linux", 14], ["iOS", 10], ["Android", 10],
       ["Ubuntu", 2], ["ChromeOS", 2, "chrome os"], ["Unix", 1], ["MS-DOS", 0.7, "dos"], ["iPadOS", 0.5],
@@ -115,6 +139,8 @@ const PROMPTS = [
   },
   {
     text: "Name a tech company",
+    topic: "impact",
+    note: "Many free apps earn their money from targeted ads, which run on the data they collect about you.",
     answers: [
       ["Apple", 25], ["Google", 18, "alphabet"], ["Microsoft", 15], ["Amazon", 9], ["Meta", 6],
       ["Samsung", 5], ["Nvidia", 4], ["Tesla", 3], ["Intel", 2], ["IBM", 1.5], ["OpenAI", 1.5], ["Netflix", 1],
@@ -127,6 +153,8 @@ const PROMPTS = [
   },
   {
     text: "Name a famous computer scientist",
+    topic: "impact",
+    note: "Ada Lovelace published an algorithm for Babbage’s Analytical Engine in 1843, a century before electronic computers.",
     answers: [
       ["Alan Turing", 35, "turing"], ["Ada Lovelace", 18, "lovelace, ada"], ["Grace Hopper", 10, "hopper"],
       ["Bill Gates", 7, "gates"], ["Steve Jobs", 4, "jobs"], ["Tim Berners-Lee", 4, "berners lee"],
@@ -145,6 +173,8 @@ const PROMPTS = [
   },
   {
     text: "Name an internet protocol",
+    topic: "systems",
+    note: "A protocol is an agreed set of rules. Internet protocols are open, so any device that follows them can join.",
     exact: true,
     answers: [
       ["HTTP", 30], ["HTTPS", 18], ["TCP", 12], ["IP", 10, "internet protocol"], ["FTP", 5], ["UDP", 5],
@@ -156,6 +186,8 @@ const PROMPTS = [
   },
   {
     text: "Name a data type",
+    topic: "data",
+    note: "Everything is stored as bits. The data type says whether those bits mean a number, some text or true/false.",
     answers: [
       ["Integer", 28, "int"], ["String", 25, "str"], ["Boolean", 15, "bool"], ["Float", 10], ["Double", 5],
       ["Char", 4, "character"], ["Array", 3], ["List", 3], ["Dictionary", 1, "dict, map, hashmap"], ["Long", 1],
@@ -166,6 +198,8 @@ const PROMPTS = [
   },
   {
     text: "Name a part inside a computer",
+    topic: "systems",
+    note: "A program is loaded into RAM, then the CPU carries out its instructions one after another.",
     answers: [
       ["CPU", 22, "processor, central processing unit"], ["RAM", 15, "memory"], ["GPU", 12, "graphics card, video card"],
       ["Motherboard", 10], ["Hard drive", 6, "hdd, hard disk"], ["SSD", 6, "solid state drive"],
@@ -177,6 +211,8 @@ const PROMPTS = [
   },
   {
     text: "Name a cybersecurity threat",
+    topic: "impact",
+    note: "Phishing tricks the person, not the machine. It works by getting you to hand over your own information.",
     answers: [
       ["Virus", 25], ["Phishing", 18], ["Malware", 12], ["Ransomware", 9], ["Trojan", 7, "trojan horse"],
       ["Worm", 5], ["Spyware", 4], ["DDoS", 4, "ddos attack, denial of service, dos"], ["Hacker", 2, "hacking"],
@@ -191,6 +227,8 @@ const PROMPTS = [
   },
   {
     text: "Name a unit of digital storage",
+    topic: "data",
+    note: "A byte is 8 bits, so one byte can hold 256 different values.",
     answers: [
       ["Gigabyte", 22, "gb"], ["Byte", 18], ["Megabyte", 15, "mb"], ["Kilobyte", 12, "kb"], ["Terabyte", 12, "tb"],
       ["Bit", 8], ["Petabyte", 5, "pb"], ["Exabyte", 2, "eb"], ["Nibble", 1.5, "nybble"], ["Zettabyte", 1, "zb"],
@@ -201,6 +239,8 @@ const PROMPTS = [
   },
   {
     text: "Name a number system (base)",
+    topic: "data",
+    note: "Each extra bit doubles how many values you can represent: 8 bits give 256, and 9 bits give 512.",
     answers: [
       ["Binary", 40, "base 2"], ["Decimal", 25, "base 10"], ["Hexadecimal", 20, "hex, base 16"],
       ["Octal", 8, "base 8"], ["Base64", 2], ["Ternary", 1, "base 3, trinary"], ["Base32", 0.5],
@@ -210,6 +250,8 @@ const PROMPTS = [
   },
   {
     text: "Name a video game console",
+    topic: "impact",
+    note: "Graphics chips were built to make games look better. They turned out to be great for training AI, which nobody had planned.",
     answers: [
       ["PlayStation", 25, "ps, ps5, ps4, ps3, ps2, ps1, playstation 5, playstation 4"],
       ["Nintendo Switch", 20, "switch, switch 2"], ["Xbox", 18, "xbox one, xbox 360, xbox series x"], ["Wii", 6],
@@ -223,6 +265,8 @@ const PROMPTS = [
   },
   {
     text: "Name a key on a keyboard",
+    topic: "create",
+    note: "Each key press is an event. An event-driven program waits, then runs the code tied to that event.",
     ignore: ["key"],
     answers: [
       ["Enter", 15, "return"], ["Space", 14, "spacebar"], ["Shift", 10], ["Backspace", 6], ["Escape", 6, "esc"],
@@ -236,6 +280,8 @@ const PROMPTS = [
   },
   {
     text: "Name a search engine",
+    topic: "systems",
+    note: "PageRank, Google’s original idea, scored a page by how many other pages linked to it and how important those were.",
     answers: [
       ["Google", 50], ["Bing", 15], ["Yahoo", 10], ["DuckDuckGo", 8, "ddg, duck duck go"], ["Baidu", 2],
       ["Yandex", 2], ["Ecosia", 2], ["Ask Jeeves", 1, "ask, ask.com"], ["Brave Search", 1, "brave"],
@@ -246,6 +292,8 @@ const PROMPTS = [
   },
   {
     text: "Name a Python keyword",
+    topic: "algorithms",
+    note: "if handles selection, and for and while handle iteration. Add steps in order, called sequencing, and you can write any algorithm.",
     exact: true,
     answers: [
       ["if", 18], ["for", 15], ["while", 10], ["def", 10], ["else", 6], ["return", 6], ["import", 6], ["elif", 5],
@@ -257,6 +305,8 @@ const PROMPTS = [
   },
   {
     text: "Name a type of network",
+    topic: "systems",
+    note: "The internet is a network of networks. It has many paths between devices, so if one link fails, data can take another.",
     ignore: ["network"],
     answers: [
       ["LAN", 22, "local area network"], ["WAN", 18, "wide area network"], ["Internet", 15],
@@ -270,6 +320,8 @@ const PROMPTS = [
   },
   {
     text: "Name an AI chatbot or assistant",
+    topic: "impact",
+    note: "A model learns patterns from its training data, so bias in that data can show up in its answers.",
     answers: [
       ["ChatGPT", 35, "chat gpt, gpt"], ["Gemini", 10, "bard, google gemini"], ["Claude", 8],
       ["Copilot", 8, "github copilot, microsoft copilot, bing chat"], ["Siri", 6], ["Alexa", 5], ["Grok", 3],
@@ -281,6 +333,8 @@ const PROMPTS = [
   },
   {
     text: "Name a famous early computer",
+    topic: "systems",
+    note: "ENIAC filled a room and did about 5,000 additions a second. A phone does billions.",
     answers: [
       ["ENIAC", 30], ["Analytical Engine", 10], ["Macintosh", 8, "mac"], ["IBM PC", 7, "ibm 5150"],
       ["Difference Engine", 6], ["Apple I", 5, "apple 1"], ["Colossus", 5], ["Enigma machine", 4, "enigma"],
@@ -293,6 +347,8 @@ const PROMPTS = [
   },
   {
     text: "Name an HTML tag",
+    topic: "create",
+    note: "HTML says what’s on a page, CSS decides how it looks, and JavaScript makes it respond.",
     exact: true,
     answers: [
       ["div", 18], ["p", 12, "paragraph"], ["img", 8, "image"], ["h1", 8, "heading"], ["a", 6, "anchor"],
@@ -306,6 +362,8 @@ const PROMPTS = [
   },
   {
     text: "Name a password people really shouldn’t use",
+    topic: "impact",
+    note: "Every extra character multiplies the guesses an attacker has to try. Long passwords beat short, complicated ones.",
     exact: true,
     answers: [
       ["password", 25, "password1"], ["123456", 22], ["123456789", 8], ["qwerty", 8], ["12345", 5],
@@ -318,6 +376,8 @@ const PROMPTS = [
   },
   {
     text: "Name a kind of coding error",
+    topic: "create",
+    note: "The AP course names four kinds: syntax, logic, run-time and overflow errors.",
     ignore: ["error", "exception"],
     answers: [
       ["Syntax error", 30], ["Runtime error", 12], ["Logic error", 12, "logical"], ["Infinite loop", 8],
@@ -335,6 +395,8 @@ const PROMPTS = [
   },
   {
     text: "Name a search algorithm",
+    topic: "algorithms",
+    note: "Binary search halves the list at each step. It can find one item in 1,000 within 10 checks. Linear search might need all 1,000.",
     ignore: ["search", "algorithm"],
     answers: [
       ["Binary search", 40], ["Linear search", 30, "sequential"], ["Breadth-first search", 6, "bfs, breadth first"],
@@ -349,6 +411,8 @@ const PROMPTS = [
   },
   {
     text: "Name a streaming service",
+    topic: "impact",
+    note: "Streaming services pick what to suggest by finding patterns in what people like you have watched.",
     answers: [
       ["Netflix", 35], ["Disney+", 12, "disney plus, disney"], ["Hulu", 10], ["YouTube", 6], ["Spotify", 6],
       ["Prime Video", 6, "amazon prime, prime, amazon prime video"], ["Max", 5, "hbo max, hbo"], ["Twitch", 3],
@@ -361,6 +425,8 @@ const PROMPTS = [
   },
   {
     text: "Name a git command",
+    topic: "create",
+    note: "Version control lets a team work on the same code at once, and undo a mistake without losing anyone’s work.",
     ignore: ["git"],
     answers: [
       ["commit", 20], ["push", 18], ["pull", 12], ["add", 10], ["clone", 8], ["status", 6], ["merge", 5],
@@ -372,6 +438,8 @@ const PROMPTS = [
   },
   {
     text: "Name a three-letter tech acronym",
+    topic: "systems",
+    note: "DNS works like a contacts list for the internet. It turns a name like example.com into an IP address.",
     exact: true,
     answers: [
       ["CPU", 15], ["RAM", 10], ["USB", 10], ["GPU", 8], ["URL", 6], ["SSD", 4], ["ROM", 3], ["VPN", 3], ["API", 3],
@@ -385,6 +453,8 @@ const PROMPTS = [
   },
   {
     text: "Name a smartphone brand",
+    topic: "impact",
+    note: "The digital divide is the gap between people who have devices and internet access and people who don’t.",
     answers: [
       ["Apple", 35, "iphone"], ["Samsung", 30, "galaxy"], ["Google", 8, "pixel"], ["Motorola", 4, "moto"],
       ["OnePlus", 3, "one plus"], ["Xiaomi", 2], ["Huawei", 2], ["Nokia", 2], ["LG", 1.5], ["BlackBerry", 1.5],
@@ -395,6 +465,8 @@ const PROMPTS = [
   },
   {
     text: "Name a top-level domain (like .com)",
+    topic: "systems",
+    note: "Domain names are looked up from right to left: first .com, then the site’s name, then anything before it.",
     exact: true,
     answers: [
       [".com", 45], [".org", 15], [".net", 10], [".edu", 7], [".gov", 6], [".io", 3], [".co", 2], [".us", 1.5],
@@ -406,6 +478,8 @@ const PROMPTS = [
   },
   {
     text: "Name a messaging app",
+    topic: "impact",
+    note: "With end-to-end encryption, only the sender and receiver can read a message. Even the app’s own company can’t.",
     answers: [
       ["iMessage", 20, "messages, imessages, texts"], ["WhatsApp", 18], ["Discord", 12], ["Snapchat", 10, "snap"],
       ["Messenger", 8, "facebook messenger"], ["Instagram DMs", 5, "instagram, ig, insta"], ["Telegram", 4],
@@ -418,6 +492,8 @@ const PROMPTS = [
   },
   {
     text: "Name a data structure",
+    topic: "algorithms",
+    note: "In AP pseudocode, list positions start at 1. In Python and JavaScript, they start at 0.",
     answers: [
       ["Array", 28], ["Linked list", 12, "linkedlist"], ["Stack", 12], ["Queue", 10], ["Tree", 6, "binary tree"],
       ["Hash table", 6, "hash map, hashmap, dictionary, dict, map"], ["Graph", 5], ["List", 5], ["Heap", 3],
@@ -430,6 +506,8 @@ const PROMPTS = [
   },
   {
     text: "Name a code editor or IDE",
+    topic: "create",
+    note: "An IDE puts the editor, the tool that runs your code and a debugger in one place.",
     answers: [
       ["VS Code", 28, "visual studio code, vscode"], ["Notepad", 10], ["Visual Studio", 6], ["Replit", 5, "repl.it, repl"],
       ["IntelliJ", 4, "intellij idea"], ["Sublime Text", 3, "sublime"], ["Vim", 3, "vi"], ["Eclipse", 3], ["PyCharm", 3],
@@ -442,6 +520,8 @@ const PROMPTS = [
   },
   {
     text: "Name a type of computer",
+    topic: "systems",
+    note: "Parallel computing splits a task between processors. The part that has to run in order limits how much faster it gets.",
     ignore: ["computer"],
     answers: [
       ["Laptop", 30], ["Desktop", 25], ["Tablet", 10], ["Smartphone", 8, "phone"], ["Chromebook", 5],
@@ -455,6 +535,8 @@ const PROMPTS = [
   },
   {
     text: "Name a compression format",
+    topic: "data",
+    note: "Lossless compression can rebuild the original exactly. Lossy compression can’t, but the files are usually smaller.",
     answers: [
       ["ZIP", 35], ["RAR", 10], ["JPEG", 10, "jpg"], ["MP3", 8], ["7z", 5, "7zip, 7-zip"], ["GZIP", 4, "gz"],
       ["PNG", 4], ["TAR", 3], ["MP4", 3], ["Huffman coding", 1, "huffman"], ["Run-length encoding", 1, "rle, run length"],
@@ -465,6 +547,8 @@ const PROMPTS = [
   },
   {
     text: "Name an Apple product",
+    topic: "impact",
+    note: "Ride-sharing apps only became practical once most people carried a phone with GPS and internet access.",
     answers: [
       ["iPhone", 35], ["MacBook", 15, "macbook pro, macbook air"], ["iPad", 15], ["AirPods", 10],
       ["Apple Watch", 8, "watch"], ["iMac", 4], ["iPod", 3, "ipod touch, ipod nano"], ["Apple TV", 2],
@@ -472,6 +556,436 @@ const PROMPTS = [
       ["Mac Pro", 0.5], ["Magic Mouse", 0.5], ["Mac Studio", 0.3], ["Magic Keyboard", 0.3], ["iCloud", 0.3],
       ["Apple II", 0.2], ["MagSafe", 0.2], ["Apple Card", 0.2], ["Newton", 0.1], ["Lisa", 0.1], ["iBook", 0.1],
       ["Studio Display", 0.1], ["AirPort", 0.1], ["eMac", 0.05], ["Pippin", 0.02],
+    ],
+  },
+
+  // ---------- Added for the five AP CSP Big Ideas ----------
+
+  // Creative Development
+  {
+    text: "Name a step in building a program",
+    topic: "create",
+    note: "Development goes in loops. You often return to an earlier step once testing or feedback shows what needs to change.",
+    answers: [
+      ["Testing", 20, "test, test it"], ["Coding", 18, "code, code it, write code, writing code, programming, implement, implementation, development, develop"],
+      ["Planning", 14, "plan, plan it"], ["Designing", 13, "design, design it"], ["Debugging", 10, "debug, fix bugs, fixing bugs, fix errors"],
+      ["Brainstorming", 6, "brainstorm, idea, ideas, come up with an idea"], ["Research", 4, "investigate, investigating, investigation, researching"],
+      ["Getting feedback", 3, "feedback, user feedback, get feedback"], ["Releasing it", 2.5, "release, deploy, deployment, publish, launch, ship, ship it"],
+      ["Maintenance", 1.5, "maintain, update, updating, updates"], ["Pseudocode", 1.5, "write pseudocode"],
+      ["Documentation", 1.2, "document, documenting, comments, write comments"], ["Prototyping", 1, "prototype, make a prototype"],
+      ["Flowchart", 1, "make a flowchart, flow chart"], ["Requirements", 1, "gather requirements, requirements gathering, define the problem, identify the problem"],
+      ["Code review", 0.6, "review"], ["Iterating", 0.6, "iterate, iteration, repeat, revise"], ["User interviews", 0.4, "interviews, interview users, survey, surveys"],
+      ["User testing", 0.3, "beta testing, beta test, usability testing"], ["Storyboarding", 0.3, "storyboard"],
+      ["Refactoring", 0.3, "refactor"], ["Wireframing", 0.3, "wireframe, wireframes"],
+    ],
+  },
+  {
+    text: "Name a tool teams use to work together",
+    topic: "create",
+    note: "Teams with different points of view build better programs. They’re more likely to spot bias and missing features early.",
+    answers: [
+      ["Google Docs", 20, "docs, google doc"], ["Discord", 12], ["Slack", 11], ["Zoom", 10], ["GitHub", 9, "git"], ["Microsoft Teams", 8, "teams, ms teams"],
+      ["Google Drive", 6, "drive"], ["Google Meet", 4, "meet"], ["Email", 4, "gmail, outlook"], ["Trello", 3], ["Notion", 3], ["Figma", 2],
+      ["Google Slides", 1.5, "slides"], ["Google Sheets", 1, "sheets"], ["Canva", 1], ["Jira", 1], ["Asana", 0.6], ["Replit", 0.6, "repl.it"],
+      ["SharePoint", 0.5], ["Miro", 0.4], ["GitLab", 0.3], ["Monday.com", 0.3, "monday"], ["Skype", 0.3], ["Airtable", 0.3], ["Dropbox", 0.3],
+      ["Google Classroom", 0.3, "classroom"], ["Webex", 0.2], ["Basecamp", 0.2], ["Confluence", 0.2], ["ClickUp", 0.1], ["Overleaf", 0.1], ["Linear", 0.1],
+    ],
+  },
+  {
+    text: "Name an open source project",
+    topic: "create",
+    note: "Open source code can be read, changed and shared by anyone. That’s how thousands of strangers built Linux together.",
+    answers: [
+      ["Linux", 25, "linux kernel"], ["Firefox", 10, "mozilla, mozilla firefox"], ["Python", 8], ["Android", 7], ["VLC", 5, "vlc media player"], ["Blender", 5],
+      ["VS Code", 5, "visual studio code, vscode"], ["Git", 4], ["WordPress", 4], ["Chromium", 3], ["LibreOffice", 3], ["GIMP", 3], ["Ubuntu", 2],
+      ["OBS Studio", 2, "obs"], ["Godot", 2], ["Audacity", 1.5], ["React", 1.5, "react.js"], ["Node.js", 1, "node"], ["TensorFlow", 1], ["Arduino", 1],
+      ["PyTorch", 0.8], ["Scratch", 0.8], ["Apache", 0.6, "apache http server"], ["Kubernetes", 0.5, "k8s"], ["Docker", 0.5], ["MySQL", 0.5],
+      ["PostgreSQL", 0.4, "postgres"], ["Inkscape", 0.4], ["Krita", 0.4], ["Bitcoin", 0.3], ["Signal", 0.3], ["Kodi", 0.2], ["Rust", 0.2], ["Vim", 0.2],
+      ["Home Assistant", 0.2], ["Jupyter", 0.2], ["Thunderbird", 0.2], ["Debian", 0.2], ["Tor", 0.2, "tor browser"], ["Moodle", 0.1], ["Swift", 0.1],
+      ["SQLite", 0.1], ["FFmpeg", 0.1], ["curl", 0.1],
+    ],
+  },
+  {
+    text: "Name a tool for learning to code",
+    topic: "create",
+    note: "Block-based tools take care of the syntax so you can focus on the logic. The loops and conditions work the same way in text.",
+    answers: [
+      ["Scratch", 35], ["Code.org", 14, "code org, hour of code"], ["Khan Academy", 6], ["Minecraft Education", 5, "minecraft"], ["Replit", 4, "repl.it"],
+      ["App Lab", 4, "code.org app lab"], ["Roblox Studio", 4, "roblox"], ["Codecademy", 4, "code academy"], ["CodeHS", 3], ["YouTube", 2], ["Tynker", 2],
+      ["Snap!", 2, "snap"], ["W3Schools", 1.5], ["ScratchJr", 1.5, "scratch junior"], ["MakeCode", 1.5, "microsoft makecode"], ["MIT App Inventor", 1, "app inventor"],
+      ["Swift Playgrounds", 1, "swift playground"], ["LEGO Mindstorms", 1, "mindstorms, lego spike, lego"], ["micro:bit", 0.8, "microbit, bbc microbit"],
+      ["Arduino", 0.8], ["Blockly", 0.6], ["LeetCode", 0.6], ["freeCodeCamp", 0.6], ["CodeCombat", 0.5], ["Logo", 0.5], ["Alice", 0.5], ["Kodable", 0.5],
+      ["Processing", 0.4, "p5.js, p5"], ["Python turtle", 0.4, "turtle"], ["Lightbot", 0.4], ["Sololearn", 0.4], ["Grasshopper", 0.3], ["Greenfoot", 0.3],
+      ["Mimo", 0.3], ["Codewars", 0.2], ["Kodu", 0.2], ["CS50", 0.3], ["Brilliant", 0.3], ["The Odin Project", 0.1, "odin project"],
+    ],
+  },
+  {
+    text: "Name something you’d find in an app’s interface",
+    topic: "create",
+    note: "Each tap or drag is an event. Watching real people use an interface is the quickest way to find what confuses them.",
+    answers: [
+      ["Button", 28, "buttons"], ["Menu", 12, "navigation menu, hamburger menu, menu bar, nav bar, navigation bar"], ["Icon", 8, "icons"],
+      ["Text box", 7, "text field, text input, input box, input field"], ["Search bar", 7, "search box, search"], ["Image", 5, "picture, photo, images"],
+      ["Home screen", 4, "home page, homepage, home"], ["Settings", 4], ["Login screen", 3, "login, log in, sign in, login page"], ["Slider", 2],
+      ["Scroll bar", 2], ["Dropdown", 2, "drop down menu, drop down"], ["Checkbox", 2, "check box"], ["Text", 2, "label, words"],
+      ["Toggle", 1.5, "switch, toggle switch"], ["Link", 1.5, "hyperlink, links"], ["Tabs", 1, "tab, tab bar"], ["Logo", 1], ["Notification", 1, "notifications"],
+      ["Pop-up", 1, "modal, dialog, dialog box"], ["Progress bar", 0.6, "loading bar"], ["Profile picture", 0.6, "avatar, profile"], ["Radio button", 0.5],
+      ["Sidebar", 0.4], ["Header", 0.3], ["Tooltip", 0.3], ["Cursor", 0.3], ["Keyboard", 0.3], ["Loading spinner", 0.2, "spinner, loading icon"], ["Footer", 0.2],
+      ["Date picker", 0.2, "calendar"], ["Carousel", 0.2], ["Splash screen", 0.1], ["Badge", 0.1], ["Breadcrumbs", 0.1, "breadcrumb"], ["Toast", 0.1],
+    ],
+  },
+  {
+    text: "Name a design or art program",
+    topic: "create",
+    ignore: ["adobe", "autodesk"],
+    note: "Sketches and mockups count as development work. Changing a drawing takes minutes, and rebuilding a finished app can take weeks.",
+    answers: [
+      ["Photoshop", 25], ["Canva", 18], ["Procreate", 9], ["Illustrator", 7], ["Figma", 6], ["Microsoft Paint", 6, "ms paint, paint"], ["Blender", 5],
+      ["GIMP", 3], ["ibisPaint", 2, "ibis paint x"], ["Krita", 2], ["Premiere Pro", 2, "premiere"], ["After Effects", 1.5], ["Clip Studio Paint", 1.5, "clip studio"],
+      ["InDesign", 1.5], ["Tinkercad", 1.5], ["AutoCAD", 1.5], ["SketchUp", 1], ["Maya", 1], ["Inkscape", 0.8], ["Fusion 360", 0.8, "fusion"], ["Lightroom", 0.6],
+      ["Paint 3D", 0.5], ["Sketch", 0.5], ["Onshape", 0.5], ["SolidWorks", 0.5], ["Affinity Designer", 0.4, "affinity"], ["Aseprite", 0.4], ["Photopea", 0.4],
+      ["CorelDRAW", 0.3], ["Cinema 4D", 0.3, "c4d"], ["Adobe XD", 0.3], ["Sketchbook", 0.3], ["ZBrush", 0.2], ["MediBang Paint", 0.2, "medibang"], ["Pixlr", 0.2],
+      ["Piskel", 0.1], ["FireAlpaca", 0.1], ["Rhino", 0.1], ["Houdini", 0.1], ["Substance Painter", 0.1],
+    ],
+  },
+  {
+    text: "Name a way to find a bug in code",
+    topic: "create",
+    note: "The AP course names five: test cases, hand tracing, visualizations, debuggers and extra output statements.",
+    answers: [
+      ["Print statements", 25, "print, print statement, printing, console.log, use print statements"], ["Debugger", 15, "use a debugger, debug, debugging, debug it"],
+      ["Test cases", 10, "test case, testing, test, run tests, test it, unit tests, unit test"], ["Read the error message", 10, "error message, error messages, read the error, read error messages"],
+      ["Read the code", 6, "reread the code, look at the code, read through it, read it, read through the code"], ["Run it", 6, "run the code, run the program"],
+      ["Ask AI", 5, "chatgpt, ai, use ai, ask chatgpt, claude"], ["Ask someone", 4, "ask a friend, ask for help, ask a teacher, ask the teacher"],
+      ["Look it up", 4, "google, google it, search online, stack overflow, search it up"], ["Hand tracing", 3, "trace, tracing, trace the code, trace table, trace it"],
+      ["Comment out code", 2, "comment out, commenting out, comment it out"], ["Breakpoints", 2, "breakpoint"], ["Rubber duck debugging", 1.5, "rubber duck, rubber ducking"],
+      ["Check the syntax", 1, "syntax, check syntax, linter, linting"], ["Code review", 1], ["Step through it", 0.8, "step through, stepping through, step through the code"],
+      ["Visualization", 0.5, "visualize, visualize it, python tutor, visualizer"], ["Logging", 0.5, "logs, log files, log"], ["Test edge cases", 0.4, "edge cases, boundary testing"],
+      ["Rewrite it", 0.3, "rewrite, start over"], ["Check version history", 0.3, "git bisect, git blame, version history, undo changes"], ["Assertions", 0.2, "assert"],
+      ["Fuzzing", 0.1, "fuzz testing"], ["Profiler", 0.1, "profiling"],
+    ],
+  },
+
+  // Data
+  {
+    text: "Name a type of chart or graph",
+    topic: "data",
+    ignore: ["chart", "graph", "plot", "diagram"],
+    note: "A chart can show a pattern that’s easy to miss in a table. A correlation still doesn’t prove that one thing causes the other.",
+    answers: [
+      ["Bar chart", 28, "bar"], ["Pie chart", 22, "pie"], ["Line graph", 18, "line"], ["Scatter plot", 8, "scatterplot, scatter"], ["Histogram", 5],
+      ["Box plot", 3, "boxplot, box and whisker"], ["Flowchart", 2, "flow"], ["Pictograph", 2, "pictogram"], ["Venn diagram", 1.5, "venn"], ["Area chart", 1.5],
+      ["Dot plot", 1.5, "dotplot"], ["Bubble chart", 1], ["Stem-and-leaf plot", 1, "stem and leaf"], ["Donut chart", 0.8, "doughnut"], ["Heat map", 0.8, "heatmap"],
+      ["Column chart", 0.6], ["Stacked bar chart", 0.4], ["Tally chart", 0.4], ["Gantt chart", 0.4], ["Tree diagram", 0.4], ["Double bar graph", 0.3],
+      ["Radar chart", 0.3, "spider, spider web"], ["Treemap", 0.3, "tree map"], ["Choropleth map", 0.3, "map, choropleth"], ["Candlestick chart", 0.2, "candle"],
+      ["Org chart", 0.2, "organizational"], ["Word cloud", 0.2], ["Violin plot", 0.1], ["Sankey diagram", 0.1], ["Network graph", 0.1], ["Funnel chart", 0.1],
+      ["Waterfall chart", 0.1], ["Gauge", 0.1], ["Sunburst chart", 0.1],
+    ],
+  },
+  {
+    text: "Name a spreadsheet function (like in Excel)",
+    topic: "data",
+    ignore: ["function", "formula"],
+    note: "Spreadsheets let you filter, clean and combine data. Those steps are how raw numbers turn into information.",
+    answers: [
+      ["SUM", 35, "add"], ["AVERAGE", 18, "avg, mean"], ["COUNT", 8], ["IF", 8, "if statement"], ["MAX", 6, "maximum"], ["MIN", 5, "minimum"], ["VLOOKUP", 5, "v lookup"],
+      ["COUNTIF", 2.5, "count if"], ["MEDIAN", 2], ["SUMIF", 1.5, "sum if"], ["ROUND", 1.2], ["CONCATENATE", 0.8, "concat"], ["XLOOKUP", 0.8, "x lookup"], ["MODE", 0.8],
+      ["STDEV", 0.6, "standard deviation, stdev.s, stdev.p"], ["COUNTA", 0.5], ["INDEX", 0.5], ["TODAY", 0.5], ["RAND", 0.5, "random"], ["PRODUCT", 0.5, "multiply"],
+      ["MATCH", 0.4], ["LEN", 0.4, "length"], ["FILTER", 0.4], ["SORT", 0.4], ["HLOOKUP", 0.3, "h lookup"], ["AND", 0.3], ["OR", 0.3], ["NOW", 0.3], ["SQRT", 0.3, "square root"],
+      ["UNIQUE", 0.3], ["RANDBETWEEN", 0.2], ["IFERROR", 0.2], ["LEFT", 0.2], ["RIGHT", 0.2], ["TRIM", 0.2], ["ABS", 0.2, "absolute value"], ["DATE", 0.2], ["MID", 0.1],
+      ["NOT", 0.1], ["PI", 0.1], ["POWER", 0.1], ["MOD", 0.1], ["PMT", 0.1], ["QUERY", 0.1], ["SUMPRODUCT", 0.1], ["AVERAGEIF", 0.1], ["SUBTOTAL", 0.1], ["TRANSPOSE", 0.1],
+      ["UPPER", 0.1], ["LOWER", 0.1], ["SPLIT", 0.1], ["ARRAYFORMULA", 0.1], ["PROPER", 0.05], ["LET", 0.05], ["LAMBDA", 0.05], ["REGEXMATCH", 0.05], ["GOOGLETRANSLATE", 0.05],
+    ],
+  },
+  {
+    text: "Name a piece of metadata saved with a photo",
+    topic: "data",
+    note: "Metadata is data about data. Removing a photo’s location tag changes the metadata and leaves the picture itself alone.",
+    answers: [
+      ["Date taken", 28, "date, date created, day, creation date"], ["Location", 24, "gps, gps coordinates, gps location, place, where it was taken, geotag, coordinates"],
+      ["Time taken", 14, "time, timestamp"], ["File size", 8, "size"], ["Camera model", 6, "camera, phone model, device, camera make, make and model, phone, device type, camera type"],
+      ["Resolution", 5, "dimensions, width, height, pixels, megapixels, image size"], ["File name", 4, "name, title"], ["File type", 3, "format, file format, type, extension, file extension"],
+      ["Author", 1.5, "photographer, owner, creator, artist"], ["ISO", 0.6], ["Shutter speed", 0.6, "exposure time, exposure"], ["Aperture", 0.5, "f stop, f number"],
+      ["Focal length", 0.4, "zoom"], ["Flash", 0.4], ["Caption", 0.4, "description"], ["Tags", 0.4, "keywords, people, faces"], ["Date modified", 0.3, "last edited, last modified, modified date"],
+      ["Lens", 0.3, "lens type"], ["Orientation", 0.3, "rotation"], ["Copyright", 0.3], ["Software", 0.2, "editing software"], ["White balance", 0.2],
+      ["Color space", 0.2, "color profile"], ["Altitude", 0.1, "elevation"], ["Bit depth", 0.1, "color depth"], ["Direction", 0.1, "compass direction"],
+    ],
+  },
+  {
+    text: "Name a database or spreadsheet program",
+    topic: "data",
+    note: "Some data sets are too big for one computer. Processing them means splitting the work across many machines at once.",
+    answers: [
+      ["Excel", 32, "microsoft excel, ms excel"], ["Google Sheets", 25, "sheets"], ["MySQL", 8, "my sql"], ["Microsoft Access", 6, "access, ms access"],
+      ["SQL Server", 5, "microsoft sql server, sql, mssql"], ["Apple Numbers", 4, "numbers"], ["MongoDB", 4, "mongo"], ["PostgreSQL", 3, "postgres"],
+      ["Oracle Database", 2.5, "oracle, oracle db"], ["SQLite", 2], ["Firebase", 2, "firestore"], ["Airtable", 1.5], ["Notion", 1], ["LibreOffice Calc", 0.8, "libreoffice, calc, openoffice calc, openoffice"],
+      ["Redis", 0.6], ["Supabase", 0.5], ["MariaDB", 0.5], ["FileMaker", 0.3, "filemaker pro"], ["DynamoDB", 0.3, "amazon dynamodb"], ["Cassandra", 0.3, "apache cassandra"],
+      ["Snowflake", 0.3], ["BigQuery", 0.2, "google bigquery"], ["Lotus 1-2-3", 0.2, "lotus"], ["VisiCalc", 0.1], ["Neo4j", 0.1], ["IBM Db2", 0.1, "db2"], ["Elasticsearch", 0.1],
+      ["Zoho Sheet", 0.1, "zoho"], ["CockroachDB", 0.05],
+    ],
+  },
+  {
+    text: "Name a sensor in a phone or a car",
+    topic: "data",
+    ignore: ["sensor", "sensors"],
+    note: "Sensors turn the analog world into digital data by taking samples. More samples per second means a closer match.",
+    answers: [
+      ["Camera", 22], ["GPS", 14, "location"], ["Microphone", 8, "mic"], ["Fingerprint sensor", 8, "fingerprint scanner, touch id, fingerprint reader"], ["Motion sensor", 6, "motion"],
+      ["Proximity sensor", 6, "proximity, parking, distance"], ["Accelerometer", 6], ["Face scanner", 4, "face id, facial recognition"], ["Light sensor", 4, "ambient light"],
+      ["Gyroscope", 4, "gyro"], ["Touchscreen", 4, "touch, touch screen"], ["Temperature sensor", 3, "thermometer, heat"], ["Tire pressure sensor", 2, "tpms, tire"], ["LiDAR", 2],
+      ["Speed sensor", 1.5, "speedometer, wheel speed"], ["Radar", 1.5], ["Backup camera", 1, "rear camera, reverse camera, rear view camera"], ["Barometer", 0.8, "air pressure, pressure"],
+      ["Magnetometer", 0.5, "compass"], ["Ultrasonic sensor", 0.5, "ultrasound, sonar"], ["Fuel sensor", 0.5, "fuel gauge, fuel level, gas gauge, gas"], ["Rain sensor", 0.4],
+      ["Seat belt sensor", 0.4, "seat, seatbelt, weight"], ["Oxygen sensor", 0.4, "o2"], ["Heart rate sensor", 0.4, "heart rate monitor"], ["Crash sensor", 0.4, "airbag, collision, impact"],
+      ["Blind spot sensor", 0.4, "lane assist, lane, lane departure"], ["NFC reader", 0.3, "nfc"], ["Pedometer", 0.3, "step counter"], ["Oil pressure sensor", 0.2, "oil"], ["Hall effect sensor", 0.1, "hall"],
+    ],
+  },
+  {
+    text: "Name a statistic you can get from a list of numbers",
+    topic: "data",
+    note: "One number can mislead. A single huge outlier pulls the mean a long way but barely moves the median.",
+    answers: [
+      ["Mean", 30, "average"], ["Median", 22], ["Mode", 18], ["Range", 10], ["Standard deviation", 5, "sd, std dev, stdev"], ["Sum", 4, "total"], ["Maximum", 3, "max, highest, largest"],
+      ["Minimum", 2, "min, lowest, smallest"], ["Count", 1.2, "n, how many, number of values, length, size"], ["Interquartile range", 1, "iqr"], ["Variance", 0.8],
+      ["Outliers", 0.8, "outlier"], ["Quartiles", 0.5, "quartile, q1, q3, q2"], ["Percentile", 0.4, "percentiles"], ["Mean absolute deviation", 0.4, "mad"], ["Z-score", 0.3],
+      ["Correlation", 0.3, "correlation coefficient, r"], ["Frequency", 0.3], ["Standard error", 0.1], ["Midrange", 0.1, "mid range"], ["Skewness", 0.1, "skew"],
+      ["Geometric mean", 0.1], ["Weighted mean", 0.1, "weighted average"], ["Harmonic mean", 0.05], ["Kurtosis", 0.05],
+    ],
+  },
+  {
+    text: "Name a color that has a name in CSS",
+    topic: "data",
+    note: "Screens usually store a color as three bytes: red, green and blue. That’s 24 bits, enough for about 16.7 million colors.",
+    answers: [
+      ["Red", 20], ["Blue", 18], ["Green", 12], ["Black", 8], ["White", 7], ["Yellow", 5], ["Purple", 5], ["Orange", 4], ["Pink", 4], ["Gray", 2, "grey"], ["Brown", 1.5],
+      ["Cyan", 1.5], ["Magenta", 1], ["Teal", 1], ["Navy", 0.8], ["Lime", 0.8], ["Turquoise", 0.6], ["Violet", 0.6], ["Gold", 0.5], ["Silver", 0.5], ["Light blue", 0.5],
+      ["Maroon", 0.5], ["Aqua", 0.4], ["Lavender", 0.4], ["Indigo", 0.4], ["Coral", 0.4], ["Dark blue", 0.4], ["Tan", 0.3], ["Beige", 0.3], ["Salmon", 0.3], ["Olive", 0.3],
+      ["Light green", 0.3], ["Dark green", 0.3], ["Crimson", 0.3], ["Hot pink", 0.3], ["Sky blue", 0.3], ["Aquamarine", 0.2], ["Fuchsia", 0.2], ["Dark red", 0.2], ["Tomato", 0.2],
+      ["Light gray", 0.2, "light grey"], ["Dark gray", 0.2, "dark grey"], ["Rebecca purple", 0.2], ["Chartreuse", 0.2], ["Plum", 0.1], ["Orchid", 0.1], ["Khaki", 0.1], ["Ivory", 0.1],
+      ["Chocolate", 0.1], ["Royal blue", 0.1], ["Steel blue", 0.1], ["Cornflower blue", 0.1], ["Forest green", 0.1], ["Lime green", 0.1], ["Sea green", 0.1], ["Spring green", 0.1],
+      ["Slate gray", 0.1, "slate grey"], ["Slate blue", 0.1], ["Midnight blue", 0.1], ["Orange red", 0.1], ["Dark orange", 0.1], ["Dark violet", 0.1], ["Deep pink", 0.1], ["Deep sky blue", 0.1],
+      ["Light pink", 0.1], ["Light yellow", 0.1], ["Sienna", 0.1], ["Peru", 0.05], ["Thistle", 0.05], ["Linen", 0.05], ["Wheat", 0.05], ["Bisque", 0.05], ["Snow", 0.05],
+      ["Azure", 0.05], ["Mint cream", 0.05], ["Honeydew", 0.05], ["Seashell", 0.05], ["Papaya whip", 0.05], ["Peach puff", 0.05], ["Misty rose", 0.05], ["Lemon chiffon", 0.05],
+      ["Lawn green", 0.05], ["Green yellow", 0.05], ["Olive drab", 0.05], ["Firebrick", 0.05], ["Goldenrod", 0.05], ["Burlywood", 0.05], ["Gainsboro", 0.05], ["Dodger blue", 0.05],
+      ["Powder blue", 0.05], ["Alice blue", 0.05], ["Cadet blue", 0.05], ["Rosy brown", 0.05], ["Sandy brown", 0.05], ["Saddle brown", 0.05], ["Indian red", 0.05], ["Cornsilk", 0.05],
+      ["Moccasin", 0.05], ["White smoke", 0.05], ["Ghost white", 0.05], ["Antique white", 0.05], ["Floral white", 0.05], ["Old lace", 0.05], ["Dim gray", 0.05, "dim grey"],
+    ],
+  },
+
+  // Algorithms and Programming
+  {
+    text: "Name a kind of loop",
+    topic: "algorithms",
+    ignore: ["loop", "loops"],
+    note: "AP pseudocode has three: REPEAT n TIMES, REPEAT UNTIL, and FOR EACH item IN a list. It has no WHILE.",
+    answers: [
+      ["For loop", 35, "for"], ["While loop", 32, "while"], ["For-each loop", 8, "for each, for in, for of, enhanced for"], ["Do-while loop", 7, "do while"],
+      ["Infinite loop", 4, "forever, endless, while true"], ["Nested loop", 4, "nested, nested for"], ["Repeat until", 3, "repeat, until"], ["Repeat n times", 2, "repeat times"],
+      ["Count-controlled loop", 1, "counting, counter, counted, definite"], ["Recursion", 0.8, "recursive"], ["Condition-controlled loop", 0.6, "conditional, indefinite, sentinel"],
+      ["Game loop", 0.6, "game"], ["Event loop", 0.5, "event"], ["Feedback loop", 0.3, "feedback"], ["Draw loop", 0.2, "draw"], ["Goto", 0.2, "jump"], ["Range-based for loop", 0.2, "range, for range"],
+      ["List comprehension", 0.2, "comprehension"], ["Do until", 0.2], ["Parallel loop", 0.1, "parallel for"],
+    ],
+  },
+  {
+    text: "Name a built-in Python function",
+    topic: "algorithms",
+    exact: true,
+    ignore: ["function"],
+    note: "Calling print() without knowing how it works inside is procedural abstraction. You only need to know what it does.",
+    answers: [
+      ["print()", 35], ["input()", 15], ["len()", 10, "length"], ["range()", 7], ["int()", 6], ["str()", 5, "string"], ["type()", 3], ["sum()", 2.5], ["max()", 2], ["float()", 2],
+      ["min()", 1.5], ["list()", 1.5], ["round()", 1.5], ["sorted()", 1], ["open()", 1], ["abs()", 1], ["bool()", 0.5], ["dict()", 0.5], ["set()", 0.5], ["enumerate()", 0.5], ["map()", 0.5],
+      ["zip()", 0.4], ["tuple()", 0.4], ["help()", 0.4], ["filter()", 0.3], ["reversed()", 0.3], ["pow()", 0.3], ["bin()", 0.3], ["eval()", 0.3], ["isinstance()", 0.3], ["any()", 0.2], ["all()", 0.2],
+      ["chr()", 0.2], ["ord()", 0.2], ["hex()", 0.2], ["exec()", 0.2], ["id()", 0.2], ["dir()", 0.2], ["format()", 0.2], ["super()", 0.2], ["oct()", 0.1], ["iter()", 0.1], ["next()", 0.1],
+      ["hash()", 0.1], ["repr()", 0.1], ["divmod()", 0.1], ["object()", 0.1], ["complex()", 0.1], ["bytes()", 0.1], ["globals()", 0.1], ["getattr()", 0.1], ["setattr()", 0.1], ["property()", 0.1],
+      ["hasattr()", 0.05], ["locals()", 0.05], ["vars()", 0.05], ["callable()", 0.05], ["slice()", 0.05], ["frozenset()", 0.05], ["issubclass()", 0.05], ["breakpoint()", 0.05], ["compile()", 0.05],
+      ["staticmethod()", 0.05], ["classmethod()", 0.05], ["bytearray()", 0.05], ["ascii()", 0.05], ["memoryview()", 0.05],
+    ],
+  },
+  {
+    text: "Name a building block you’d use in code",
+    topic: "algorithms",
+    note: "Any algorithm can be built from three things: sequencing, selection and iteration.",
+    answers: [
+      ["Variable", 22, "variables"], ["Loop", 18, "loops, iteration, for loop, while loop"], ["Function", 14, "functions, procedure, method, subroutine"],
+      ["If statement", 12, "conditional, if, selection, condition, conditionals, if else, conditional statement"], ["Class", 4, "classes"], ["Array", 4, "arrays"], ["List", 4, "lists"], ["String", 3, "strings"],
+      ["Parameter", 2, "parameters, argument, arguments"], ["Object", 2, "objects"], ["Boolean", 2, "booleans, bool"], ["Integer", 2, "int, number"], ["Operator", 1.5, "operators"],
+      ["Comment", 1.5, "comments"], ["Statement", 1], ["Return", 1, "return statement"], ["Sequencing", 1, "sequence"], ["Algorithm", 1], ["Print statement", 0.8, "print, output"],
+      ["Data type", 0.8, "type"], ["Constant", 0.6], ["Expression", 0.6], ["Input", 0.6], ["Library", 0.5, "import, module, package"], ["Event handler", 0.4, "event"], ["Recursion", 0.4],
+      ["Assignment", 0.4], ["Dictionary", 0.3, "dict, map"], ["Brackets", 0.3, "bracket, curly braces, braces"], ["Semicolon", 0.3], ["Error handling", 0.2, "exception, try catch"], ["Index", 0.2],
+      ["Interface", 0.2], ["Pointer", 0.2], ["Inheritance", 0.2], ["Struct", 0.1], ["Enum", 0.1], ["Generator", 0.1], ["Closure", 0.1],
+    ],
+  },
+  {
+    text: "Name a Python library or module",
+    topic: "algorithms",
+    note: "A library is code someone already wrote and tested. Its API documentation tells you what each procedure does and how to call it.",
+    answers: [
+      ["math", 14], ["random", 14], ["NumPy", 14], ["pandas", 12], ["turtle", 8], ["Pygame", 8], ["Matplotlib", 6, "pyplot"], ["Tkinter", 4], ["TensorFlow", 3], ["time", 3], ["PyTorch", 2, "torch"],
+      ["os", 2], ["Requests", 2], ["Flask", 1.5], ["Django", 1.5], ["datetime", 1], ["scikit-learn", 1, "sklearn, scikit"], ["json", 0.8], ["sys", 0.8], ["Beautiful Soup", 0.5, "bs4"], ["OpenCV", 0.5, "cv2"],
+      ["SciPy", 0.5], ["csv", 0.4], ["Seaborn", 0.3], ["Pillow", 0.3, "pil"], ["re", 0.3, "regex"], ["Selenium", 0.3], ["Keras", 0.3], ["SymPy", 0.2], ["FastAPI", 0.2], ["statistics", 0.2],
+      ["collections", 0.2], ["itertools", 0.2], ["Plotly", 0.2], ["discord.py", 0.2, "discord"], ["sqlite3", 0.1, "sqlite"], ["Arcade", 0.1], ["Streamlit", 0.1], ["functools", 0.1], ["threading", 0.1],
+      ["asyncio", 0.1], ["Kivy", 0.1], ["NLTK", 0.1], ["spaCy", 0.1], ["Transformers", 0.1, "hugging face"], ["PyAutoGUI", 0.1], ["string", 0.1], ["socket", 0.1], ["pickle", 0.1], ["pytest", 0.1],
+      ["Manim", 0.1], ["Ursina", 0.05], ["this", 0.05],
+    ],
+  },
+  {
+    text: "Name a famous algorithm",
+    topic: "algorithms",
+    ignore: ["algorithm", "sort", "search"],
+    note: "Some problems have no fast exact solution. A heuristic settles for a good answer when the best one would take too long.",
+    answers: [
+      ["Binary search", 14], ["Dijkstra’s algorithm", 12, "dijkstra, shortest path"], ["Bubble sort", 10], ["Quicksort", 8, "quick"], ["Merge sort", 7, "mergesort"], ["PageRank", 7, "google"],
+      ["Euclid’s algorithm", 5, "euclid, euclidean, gcd"], ["RSA", 4], ["A*", 4, "a star, astar"], ["Linear search", 4], ["Recommendation algorithm", 3, "recommendations, tiktok, youtube, instagram, for you page"],
+      ["Breadth-first search", 2, "bfs, breadth first"], ["Depth-first search", 2, "dfs, depth first"], ["Insertion sort", 2], ["Selection sort", 2], ["Fast Fourier transform", 1, "fft, fourier transform"],
+      ["Sieve of Eratosthenes", 1, "sieve, eratosthenes"], ["Huffman coding", 1, "huffman"], ["SHA-256", 1, "sha"], ["Gradient descent", 0.8], ["Backpropagation", 0.8, "backprop"], ["AES", 0.5],
+      ["Minimax", 0.5], ["Monte Carlo method", 0.5, "monte carlo, monte carlo simulation"], ["Heap sort", 0.5, "heapsort"], ["Diffie-Hellman", 0.3], ["Shor’s algorithm", 0.3, "shor"], ["Bogosort", 0.3, "bogo"],
+      ["Radix sort", 0.3], ["K-means", 0.3, "k means clustering"], ["Genetic algorithm", 0.3], ["Grover’s algorithm", 0.2, "grover"], ["Newton’s method", 0.2, "newton, newton raphson"], ["Nearest neighbor", 0.2, "knn, k nearest neighbors"],
+      ["Random forest", 0.2], ["Kruskal’s algorithm", 0.2, "kruskal"], ["Prim’s algorithm", 0.2, "prim"], ["Bellman-Ford", 0.2], ["Simplex method", 0.2, "simplex"], ["Perlin noise", 0.2], ["Long division", 0.2],
+      ["MD5", 0.2], ["Fisher-Yates shuffle", 0.1, "fisher yates, shuffle"], ["Edit distance", 0.1, "levenshtein, levenshtein distance"], ["Knuth-Morris-Pratt", 0.1, "kmp"], ["Luhn algorithm", 0.1], ["Boids", 0.1],
+      ["Kadane’s algorithm", 0.05, "kadane"], ["Viterbi algorithm", 0.05], ["Tortoise and hare", 0.05, "floyds cycle detection"],
+    ],
+  },
+  {
+    text: "Name something you can do to a list in code",
+    topic: "algorithms",
+    ignore: ["list", "lists", "it", "item", "items", "element", "elements", "a", "an", "from", "to", "through"],
+    note: "AP pseudocode gives you four list procedures: INSERT, APPEND, REMOVE and LENGTH.",
+    answers: [
+      ["Sort it", 20, "sort, order, alphabetize"], ["Add an item", 20, "add, append, push"], ["Remove an item", 16, "remove, delete, pop"], ["Search it", 8, "search, find"],
+      ["Loop through it", 6, "loop, iterate, traverse, loop over, for loop"], ["Get its length", 5, "length, len, count, size, get length, find length"], ["Insert an item", 5, "insert"], ["Print it", 4, "print, display"],
+      ["Reverse it", 3, "reverse"], ["Get an item by index", 2, "index, access, get"], ["Slice it", 1.5, "slice"], ["Change an item", 1.5, "change, update, edit, replace, modify"], ["Combine lists", 1.2, "combine, concatenate, merge, join, extend"],
+      ["Clear it", 1, "clear, empty"], ["Copy it", 1, "copy, duplicate, clone"], ["Add up the items", 1, "sum, total, add up, average"], ["Shuffle it", 0.8, "shuffle, randomize"], ["Find the max or min", 0.8, "max, min, find max, find min"],
+      ["Filter it", 0.6, "filter"], ["Create it", 0.5, "create, make, initialize"], ["Swap items", 0.4, "swap, swap two items"], ["Split it", 0.4, "split"], ["Map it", 0.3, "map"], ["Pick a random item", 0.3, "random, pick, choose"],
+      ["Remove duplicates", 0.2, "dedupe, deduplicate, unique"], ["Check if it’s empty", 0.2, "check if empty, is empty"], ["Rotate it", 0.1, "rotate"], ["Flatten it", 0.1, "flatten"], ["Zip it", 0.1, "zip"], ["Reduce it", 0.1, "reduce, fold"],
+    ],
+  },
+  {
+    text: "Name a math operation a program can do",
+    topic: "algorithms",
+    note: "17 MOD 5 is 2, the remainder. Checking n MOD 2 = 0 is the usual way to test for an even number.",
+    answers: [
+      ["Addition", 25, "add, adding, plus, +"], ["Multiplication", 16, "multiply, multiplying, times, *"], ["Subtraction", 14, "subtract, subtracting, minus"], ["Division", 14, "divide, dividing"],
+      ["Modulus", 7, "mod, modulo, remainder"], ["Exponents", 5, "exponent, power, exponentiation, powers, square, squaring"], ["Square root", 5, "sqrt, root"], ["Rounding", 2.5, "round"], ["Absolute value", 2, "abs"],
+      ["Average", 1.5, "mean, averaging"], ["Random number", 1.2, "random"], ["Integer division", 1, "floor, floor division, round down"], ["Sine", 0.8, "sin"], ["Logarithm", 0.8, "log, natural log, ln"], ["Factorial", 0.8],
+      ["Sum", 0.8, "summation, total"], ["Cosine", 0.5, "cos"], ["Ceiling", 0.4, "ceil, round up"], ["Maximum", 0.4, "max"], ["Minimum", 0.4, "min"], ["Increment", 0.4], ["Tangent", 0.3, "tan"],
+      ["Greatest common divisor", 0.3, "gcd, gcf, greatest common factor"], ["Percentage", 0.3, "percent"], ["Derivative", 0.2], ["Integral", 0.2, "integration, integrate"], ["Matrix multiplication", 0.1, "dot product"],
+      ["Cube root", 0.1], ["Bit shift", 0.1, "bitwise, bitwise and"], ["Negation", 0.1, "negate"], ["Hypotenuse", 0.1, "hypot, pythagorean theorem"],
+    ],
+  },
+
+  // Computer Systems and Networks
+  {
+    text: "Name a piece of networking hardware",
+    topic: "systems",
+    note: "Routers pass data along in packets. Packets from one message can take different routes and arrive out of order.",
+    answers: [
+      ["Router", 35, "wifi router"], ["Modem", 18], ["Ethernet cable", 12, "cable, ethernet, cat5, cat6, network cable, wire"], ["Switch", 8, "network switch, ethernet switch"], ["Server", 6], ["Access point", 4, "wireless access point, wap, wifi access point"],
+      ["Hub", 3, "network hub"], ["Fiber optic cable", 3, "fiber, fiber optic, fiber optics, fibre optic cable"], ["Network card", 2.5, "nic, network interface card, wifi card, network adapter"], ["Antenna", 2], ["Cell tower", 1.5, "tower, cellular tower, cell phone tower"],
+      ["Firewall", 1.2, "hardware firewall"], ["Satellite", 1, "satellite dish, starlink"], ["Wi-Fi extender", 1, "extender, repeater, range extender, booster, signal booster"], ["Bridge", 0.5], ["Gateway", 0.5], ["Coaxial cable", 0.4, "coax"],
+      ["Undersea cable", 0.3, "submarine cable"], ["Ethernet port", 0.3, "port, rj45, ethernet jack"], ["Wi-Fi adapter", 0.2, "wifi dongle, dongle"], ["Patch panel", 0.2], ["Load balancer", 0.1], ["Server rack", 0.1, "rack"], ["Splitter", 0.1],
+      ["Transceiver", 0.1, "sfp"], ["Powerline adapter", 0.05],
+    ],
+  },
+  {
+    text: "Name a cloud service",
+    topic: "systems",
+    note: "Files in the cloud still live on real machines. They sit on servers in a data center that you reach over the internet.",
+    answers: [
+      ["Google Drive", 25, "drive"], ["iCloud", 20, "apple icloud"], ["AWS", 10, "amazon web services, amazon"], ["Dropbox", 9], ["OneDrive", 9, "microsoft onedrive"], ["Google Cloud", 5, "gcp, google cloud platform"], ["Azure", 5, "microsoft azure"],
+      ["Google Photos", 2.5], ["Google Docs", 2], ["Cloudflare", 1.5], ["Microsoft 365", 1, "office 365"], ["Box", 0.8], ["Gmail", 0.7], ["Netflix", 0.6], ["GitHub", 0.6], ["Firebase", 0.6], ["Amazon S3", 0.5, "s3"], ["Vercel", 0.5], ["Heroku", 0.4],
+      ["Salesforce", 0.4], ["Oracle Cloud", 0.4, "oracle"], ["IBM Cloud", 0.4, "ibm"], ["Adobe Creative Cloud", 0.4, "creative cloud, adobe"], ["DigitalOcean", 0.3], ["Netlify", 0.3], ["MEGA", 0.3], ["Zoom", 0.3], ["GeForce Now", 0.3], ["Slack", 0.2],
+      ["Alibaba Cloud", 0.2, "alibaba"], ["Xbox Cloud Gaming", 0.2, "xcloud"], ["Backblaze", 0.1], ["Proton Drive", 0.1], ["Supabase", 0.1], ["Nextcloud", 0.1], ["Render", 0.1], ["Stadia", 0.1, "google stadia"], ["Linode", 0.05, "akamai"],
+    ],
+  },
+  {
+    text: "Name an HTTP status code",
+    topic: "systems",
+    exact: true,
+    ignore: ["error"],
+    note: "The first digit says who has the problem. Codes in the 400s mean the request was wrong, and 500s mean the server failed.",
+    answers: [
+      ["404", 50, "not found, 404 not found"], ["200", 12, "ok, 200 ok"], ["500", 8, "internal server error, internal server"], ["403", 7, "forbidden"], ["400", 4, "bad request"], ["401", 3, "unauthorized"], ["502", 2.5, "bad gateway"], ["503", 2.5, "service unavailable"],
+      ["301", 2, "moved permanently"], ["418", 1.5, "teapot, im a teapot"], ["302", 1, "found, redirect"], ["429", 1, "too many requests"], ["504", 0.8, "gateway timeout"], ["201", 0.6, "created"], ["408", 0.4, "request timeout"], ["304", 0.4, "not modified"],
+      ["451", 0.3, "unavailable for legal reasons"], ["204", 0.3, "no content"], ["100", 0.3, "continue"], ["405", 0.2, "method not allowed"], ["410", 0.2, "gone"], ["101", 0.1, "switching protocols"], ["202", 0.1, "accepted"], ["307", 0.1, "temporary redirect"],
+      ["308", 0.1, "permanent redirect"], ["402", 0.1, "payment required"], ["409", 0.1, "conflict"], ["413", 0.1], ["422", 0.1], ["501", 0.1, "not implemented"], ["206", 0.05, "partial content"], ["300", 0.05, "multiple choices"], ["303", 0.05, "see other"],
+      ["406", 0.05, "not acceptable"], ["414", 0.05], ["415", 0.05], ["505", 0.05], ["507", 0.05], ["508", 0.05, "loop detected"], ["511", 0.05],
+    ],
+  },
+
+  // Impact of Computing
+  {
+    text: "Name personal information a website might collect",
+    topic: "impact",
+    note: "Facts that look harmless alone can be combined to work out who you are. That’s why personally identifiable information needs care.",
+    answers: [
+      ["Name", 25, "full name, first name, last name, your name"], ["Email address", 18, "email"], ["Phone number", 10, "phone"], ["Location", 10, "gps location, city, zip code, where you live"], ["Address", 8, "home address"], ["Age", 8, "date of birth, birthday, birthdate, birth date, dob"],
+      ["Credit card number", 4, "credit card, payment info, card number, credit card info"], ["Password", 4, "passwords"], ["IP address", 3, "ip"], ["Gender", 1.5, "sex"], ["Search history", 1.5, "searches"], ["Browsing history", 1.5, "history, browser history"],
+      ["Cookies", 1.5, "cookie"], ["Social Security number", 1.5, "ssn, social security"], ["Username", 0.6], ["Photos", 0.5, "photo, picture, pictures, profile picture"], ["Device type", 0.4, "device, browser, operating system"], ["Purchase history", 0.4, "purchases"],
+      ["Interests", 0.4, "hobbies, likes"], ["Race or ethnicity", 0.3, "race, ethnicity"], ["School", 0.3], ["Job", 0.3, "occupation, employer"], ["Contacts", 0.3, "friends, friends list"], ["Bank account", 0.3, "bank account number, bank info"], ["Fingerprint", 0.2, "biometrics, face, face scan"],
+      ["Nationality", 0.2, "country"], ["Medical information", 0.2, "medical records, medical history, health data, health information"], ["Religion", 0.1], ["Voice recordings", 0.1, "voice"], ["Income", 0.1, "salary"], ["Driver’s license", 0.1, "license"], ["Relationship status", 0.1, "marital status"],
+      ["Political views", 0.05, "politics"],
+    ],
+  },
+  {
+    text: "Name a way to protect an account or device",
+    topic: "impact",
+    note: "Multifactor authentication asks for at least two kinds of proof: something you know, something you have or something you are.",
+    answers: [
+      ["Strong password", 28, "password, passwords, long password, good password, passcode"], ["Two-factor authentication", 20, "2fa, two factor, mfa, multi factor authentication, multi factor, two step verification, authenticator app, 2 factor authentication, 2 step verification"],
+      ["Antivirus software", 10, "antivirus, virus scanner, malwarebytes"], ["VPN", 8], ["Firewall", 6], ["Face recognition", 4, "face id, facial recognition"], ["Fingerprint", 4, "touch id, fingerprint lock"], ["Software updates", 3, "update, updates, update software, updating, update it"],
+      ["Encryption", 3, "encrypt, encrypt it"], ["Password manager", 2.5], ["Don’t click strange links", 2, "dont click links, dont click suspicious links, dont click on links, avoid phishing"], ["Lock screen", 1.5, "lock it, screen lock, lock"], ["PIN", 1.5, "pin code, pin number"],
+      ["Log out", 1, "sign out"], ["Don’t share your password", 1, "dont share passwords, dont share password"], ["Backups", 0.8, "backup, back up, back it up"], ["Security questions", 0.8, "security question"], ["Passkey", 0.5, "passkeys"], ["Biometrics", 0.5, "biometric"],
+      ["Change your password often", 0.5, "change password, change your password, change passwords"], ["Private account", 0.4, "privacy settings, make it private"], ["Ad blocker", 0.4, "adblock"], ["Security key", 0.3, "yubikey, hardware key"], ["Avoid public Wi-Fi", 0.2, "dont use public wifi"],
+      ["Find My", 0.2, "find my iphone, find my device"], ["Login alerts", 0.1, "login notifications, alerts"], ["Webcam cover", 0.1, "camera cover, cover camera"], ["Remote wipe", 0.05], ["Least privilege", 0.05, "principle of least privilege"],
+    ],
+  },
+  {
+    text: "Name a law or legal idea about tech, data or copyright",
+    topic: "impact",
+    ignore: ["law", "laws", "act"],
+    note: "Copyright applies as soon as you create something. A Creative Commons license is how you tell others they may share it.",
+    answers: [
+      ["Copyright", 14], ["GDPR", 14, "general data protection regulation"], ["COPPA", 14, "childrens online privacy protection act"], ["DMCA", 10, "digital millennium copyright act"], ["HIPAA", 10, "hippa"], ["Patent", 4, "patents"], ["Section 230", 4, "communications decency act, cda, 230"],
+      ["FERPA", 4], ["Net neutrality", 4], ["Fair use", 4], ["CIPA", 3, "childrens internet protection act"], ["CCPA", 3, "california consumer privacy act"], ["Computer Fraud and Abuse Act", 3, "cfaa"], ["Patriot Act", 3, "usa patriot act"], ["Trademark", 2, "trademarks"],
+      ["Creative Commons", 1.5, "cc"], ["EU AI Act", 1, "ai act"], ["CAN-SPAM Act", 1], ["Public domain", 0.8], ["Right to be forgotten", 0.5], ["Digital Services Act", 0.5, "dsa"], ["Digital Markets Act", 0.5, "dma"], ["Freedom of Information Act", 0.5, "foia"], ["Right to repair", 0.4],
+      ["Take It Down Act", 0.3], ["CHIPS Act", 0.3, "chips and science act"], ["Data Protection Act", 0.3], ["Americans with Disabilities Act", 0.2, "ada"], ["ECPA", 0.2, "electronic communications privacy act"], ["FISA", 0.2, "foreign intelligence surveillance act"],
+      ["BIPA", 0.1, "biometric information privacy act"], ["PIPEDA", 0.1], ["Stored Communications Act", 0.05],
+    ],
+  },
+  {
+    text: "Name a site or project built by its crowd",
+    topic: "impact",
+    note: "Citizen science is crowdsourcing for research. Volunteers collect or sort data that scientists couldn’t get through alone.",
+    answers: [
+      ["Wikipedia", 38, "wiki"], ["Reddit", 8], ["GoFundMe", 8], ["Kickstarter", 8], ["Yelp", 5], ["Waze", 5], ["YouTube", 3], ["Stack Overflow", 3], ["Quora", 2.5], ["Google Maps", 2, "google reviews"], ["Foldit", 1.5], ["Zooniverse", 1.5], ["Folding@home", 1.5, "folding at home"],
+      ["OpenStreetMap", 1, "osm"], ["SETI@home", 1, "seti at home, seti"], ["Linux", 1], ["reCAPTCHA", 1, "captcha"], ["iNaturalist", 0.8], ["Indiegogo", 0.8], ["Patreon", 0.8], ["Fandom", 0.8, "wikia"], ["Urban Dictionary", 0.8], ["GitHub", 0.8], ["eBird", 0.6], ["Galaxy Zoo", 0.6],
+      ["Tripadvisor", 0.6], ["IMDb", 0.5], ["Mechanical Turk", 0.4, "mturk, amazon mechanical turk"], ["Genius", 0.4, "genius lyrics"], ["Scratch", 0.3], ["Goodreads", 0.3], ["Rotten Tomatoes", 0.3], ["Community Notes", 0.3], ["Letterboxd", 0.2], ["Glassdoor", 0.1], ["Wiktionary", 0.1],
+      ["Wikimedia Commons", 0.1], ["Threadless", 0.1], ["Eyewire", 0.05],
+    ],
+  },
+  {
+    text: "Name a cipher or encryption method",
+    topic: "impact",
+    ignore: ["cipher", "cypher", "encryption", "cryptography"],
+    note: "Symmetric encryption shares one key. Public key encryption uses a pair, so the private key never has to be sent.",
+    answers: [
+      ["Caesar cipher", 35, "caesar shift, shift, ceasar"], ["RSA", 10], ["AES", 10, "advanced encryption standard"], ["Public key encryption", 8, "asymmetric, public key, asymmetric key"], ["Symmetric encryption", 6, "symmetric key, private key"], ["Vigenère cipher", 6], ["Substitution cipher", 5], ["Enigma", 5, "enigma machine"],
+      ["End-to-end encryption", 3, "e2ee"], ["Atbash", 2], ["ROT13", 2], ["Pigpen cipher", 1.5, "masonic, freemason"], ["One-time pad", 1.2, "otp"], ["DES", 0.8, "data encryption standard"], ["Transposition cipher", 0.8], ["Rail fence cipher", 0.6], ["Playfair cipher", 0.5],
+      ["Diffie-Hellman", 0.5], ["TLS", 0.5, "ssl, https"], ["Navajo code", 0.5, "navajo, code talkers, navajo code talkers"], ["PGP", 0.4, "pretty good privacy, gpg"], ["Elliptic curve cryptography", 0.4, "ecc"], ["Triple DES", 0.3, "3des"], ["Blowfish", 0.3], ["XOR cipher", 0.3], ["Bacon’s cipher", 0.3, "bacon, baconian"],
+      ["Book cipher", 0.3], ["Twofish", 0.2], ["ChaCha20", 0.2, "chacha"], ["Affine cipher", 0.2], ["Hill cipher", 0.2], ["Polybius square", 0.2, "polybius"], ["Scytale", 0.2], ["RC4", 0.1], ["Kyber", 0.05, "ml kem"], ["ElGamal", 0.05], ["Beaufort cipher", 0.05], ["ADFGVX", 0.05], ["Serpent", 0.05],
+    ],
+  },
+  {
+    text: "Name a famous hack, virus or data breach",
+    topic: "impact",
+    ignore: ["hack", "virus", "breach", "worm", "data", "leak", "ransomware"],
+    note: "WannaCry spread in 2017 through a Windows flaw that already had a fix. Many victims hadn’t installed the update.",
+    answers: [
+      ["WannaCry", 12], ["ILOVEYOU", 10, "love bug"], ["Stuxnet", 10], ["Equifax", 8], ["Sony", 5, "sony pictures, playstation network, psn, playstation"], ["Yahoo", 5], ["Melissa", 4], ["Morris worm", 4], ["Target", 4], ["MyDoom", 3], ["Colonial Pipeline", 3], ["SolarWinds", 3], ["Heartbleed", 2],
+      ["NotPetya", 2, "petya"], ["Facebook", 2, "cambridge analytica"], ["Twitter", 1.5, "x"], ["PowerSchool", 1.5], ["Ashley Madison", 1], ["LinkedIn", 1], ["Code Red", 1], ["Conficker", 1], ["23andMe", 1], ["Zeus", 0.8], ["Log4Shell", 0.8, "log4j"], ["CryptoLocker", 0.8], ["Marriott", 0.8], ["Mirai", 0.8, "mirai botnet"],
+      ["Creeper", 0.8], ["MGM Resorts", 0.8, "mgm"], ["Ticketmaster", 0.8], ["LastPass", 0.6], ["T-Mobile", 0.6], ["Pegasus", 0.6], ["Rockstar Games", 0.5, "gta, gta 6, gta vi, rockstar"], ["Twitch", 0.5], ["AT&T", 0.5, "att"], ["MOVEit", 0.5], ["Capital One", 0.5], ["Home Depot", 0.5], ["Elk Cloner", 0.5], ["DNC emails", 0.5, "dnc"],
+      ["Snowflake", 0.4], ["Adobe", 0.4], ["Mt. Gox", 0.4], ["SQL Slammer", 0.4, "slammer"], ["Sasser", 0.4], ["Blaster", 0.3], ["BonziBuddy", 0.3], ["MEMZ", 0.3], ["Nintendo", 0.3], ["Change Healthcare", 0.3], ["XZ Utils backdoor", 0.2, "xz, xz utils"], ["OPM", 0.2, "office of personnel management"],
+      ["Flame", 0.1], ["Brain", 0.1], ["Operation Aurora", 0.1, "aurora"], ["Kaseya", 0.1],
     ],
   },
 ];

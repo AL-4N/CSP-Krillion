@@ -12,6 +12,15 @@ const SECONDS_PER_PROMPT = 20;
 const REGISTER_CELLS = 20;           // the bit meter: 1 cell = 5 points
 const STORAGE_PREFIX = "rarebit-";
 
+// The five AP CSP Big Ideas, in course order. A daily round takes one prompt from each.
+const TOPICS = [
+  { key: "create", name: "Creative Development" },
+  { key: "data", name: "Data" },
+  { key: "algorithms", name: "Algorithms and Programming" },
+  { key: "systems", name: "Computer Systems and Networks" },
+  { key: "impact", name: "Impact of Computing" },
+];
+
 
 // ====================================================================
 // Matching and scoring
@@ -121,6 +130,8 @@ function buildPrompts(raw) {
   return raw.map((p, index) => ({
     id: index,
     text: p.text,
+    topic: p.topic,
+    note: p.note,
     ignore: p.ignore || [],
     exact: p.exact === true,
     answers: p.answers.map(([name, pct, aliases]) => {
@@ -188,13 +199,44 @@ function seededRandom(seed) {
   };
 }
 
-function pickPrompts(random) {
-  const pool = prompts.slice();
-  for (let i = pool.length - 1; i > 0; i--) {
+function shuffle(list, random) {
+  const copy = list.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
+    [copy[i], copy[j]] = [copy[j], copy[i]];
   }
-  return pool.slice(0, Math.min(ROUND_LENGTH, pool.length));
+  return copy;
+}
+
+function deckFor(topicKey) {
+  return prompts.filter((p) => p.topic === topicKey);
+}
+
+// The daily round deals one prompt from each Big Idea. Each Big Idea is a shuffled
+// deck dealt one card a day, so a prompt only comes back after its whole deck has.
+// The decks are different sizes, so the same five almost never line up again.
+function dailyPrompts(day) {
+  return TOPICS.map((topic, t) => {
+    const deck = shuffle(deckFor(topic.key), seededRandom(2654435761 + t * 7919));
+    return deck[day % deck.length];
+  });
+}
+
+// Practice rounds pick the prompts you've gone longest without seeing. Today's daily
+// prompts are held back until you've played them, so practice can't spoil the round.
+function practicePrompts(topicKey) {
+  const seen = load("seen", {});
+  const heldBack = dailyDone() ? [] : dailyPrompts(dayNumber());
+  const leastRecent = (deck) => shuffle(deck.filter((p) => !heldBack.includes(p)), Math.random)
+    .sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0));
+  return topicKey
+    ? leastRecent(deckFor(topicKey)).slice(0, ROUND_LENGTH)
+    : TOPICS.map((topic) => leastRecent(deckFor(topic.key))[0]);
+}
+
+function dailyDone() {
+  const saved = load("daily", null);
+  return saved !== null && saved.date === dateKey();
 }
 
 
@@ -240,10 +282,12 @@ function tierSound(points) {
 
 const $ = (id) => document.getElementById(id);
 
-let mode = "daily";      // "daily" or "practice"
+let mode = "daily";      // "daily", "practice" or "challenge"
+let practiceTopic = null; // a Big Idea's key, or null for a mix of all five
+let challenge = null;    // { ids, beat } when the page was opened from a friend's link
 let round = [];          // prompts in this round
 let current = 0;
-let results = [];        // { prompt, guess, points, answer, corrected, rejected }
+let results = [];        // { prompt, guess, points, answer, corrected, rejected, skipped }
 let rejected = [];       // wrong guesses on the current prompt
 let timerId = null;
 let deadline = 0;
@@ -429,21 +473,64 @@ function cellsFor(points) {
 // ---------- Title ----------
 function showTitle() {
   const today = load("daily", null);
-  const playedToday = today && today.date === dateKey();
-  $("btn-daily").textContent = playedToday ? "See today’s results" : "Play today’s round";
+  const playedToday = dailyDone();
+  const underway = savedProgress().length;
+  $("btn-daily").textContent = playedToday ? "See today’s results"
+    : underway > 0 ? "Finish today’s round"
+    : "Play today’s round";
   const stats = load("stats", defaultStats());
   const streakAlive = stats.lastDate === dateKey() || stats.lastDate === dateKey(-1);
   $("title-status").textContent = playedToday
     ? `You scored ${today.total} today. New prompts at midnight.`
-    : streakAlive && stats.streak > 0
-      ? `You’re on a ${stats.streak}-day streak. Keep it going.`
-      : `${prompts.length} prompts in the bank. Five new ones every day.`;
+    : underway > 0
+      ? `You’re ${underway} of ${ROUND_LENGTH} prompts in.`
+      : streakAlive && stats.streak > 0
+        ? `You’re on a ${stats.streak}-day streak. Keep it going.`
+        : "One prompt from each AP CSP Big Idea, new every day.";
+
+  $("btn-challenge").hidden = challenge === null;
+  $("btn-daily").classList.toggle("btn-primary", challenge === null);
+  $("btn-daily").classList.toggle("btn-secondary", challenge !== null);
+  $("lede").textContent = challenge === null
+    ? "Every right answer scores. The fewer people who say it, the more it’s worth."
+    : challenge.beat === null
+      ? "A friend sent you their five prompts. The rarer your answers, the more you score."
+      : `A friend scored ${challenge.beat} on five prompts. Play the same five and beat it.`;
+
+  renderTopics();
   stopTimer();
   const hero = $("title-heading");
   hero.dataset.text = hero.dataset.text || hero.textContent;
   splitWords(hero, hero.dataset.text);
   showScreen("title");
   playDemo();
+}
+
+// One row per Big Idea: tap to practice it, and see your average so far.
+function renderTopics() {
+  const averages = load("topics", {});
+  const list = $("topic-list");
+  list.innerHTML = "";
+  TOPICS.forEach((topic, i) => {
+    const record = averages[topic.key];
+    const average = record ? Math.round(record.sum / record.n) : null;
+    const li = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "topic";
+    button.innerHTML = '<span class="topic-number"></span><span class="topic-name"></span>'
+      + '<span class="register register-sm"></span><span class="topic-average"></span>';
+    button.querySelector(".topic-number").textContent = i + 1;
+    button.querySelector(".topic-name").textContent = topic.name;
+    button.querySelector(".topic-average").textContent = average === null ? "New" : average;
+    button.querySelector(".topic-average").classList.toggle("none", average === null);
+    button.setAttribute("aria-label", `Practice Big Idea ${i + 1}, ${topic.name}. `
+      + (average === null ? "Not played yet." : `You average ${average} points.`));
+    fillRegister(button.querySelector(".register"), average === null ? 0 : cellsFor(average), rarityTier(average || 0).css, false);
+    button.addEventListener("click", () => startPractice(topic.key));
+    li.appendChild(button);
+    list.appendChild(li);
+  });
 }
 
 // The home-screen example types itself out and scores itself.
@@ -485,33 +572,79 @@ function playDemo() {
 
 // ---------- Round flow ----------
 function startDaily() {
-  const today = load("daily", null);
-  if (today && today.date === dateKey()) {
-    mode = "daily";
-    results = today.results.map((r) => {
-      const prompt = prompts[r.promptId];
-      const answer = r.answerName ? prompt.answers.find((a) => a.name === r.answerName) || null : null;
-      return { prompt, guess: r.guess, points: r.points, answer, corrected: r.corrected, rejected: [] };
-    });
+  mode = "daily";
+  if (dailyDone()) {
+    results = load("daily", null).results.map(unpackResult);
     round = results.map((r) => r.prompt);
     showResults();
     return;
   }
-  mode = "daily";
-  round = pickPrompts(seededRandom(dayNumber() * 2654435761));
-  beginRound();
+  round = dailyPrompts(dayNumber());
+  beginRound(savedProgress());
 }
 
-function startPractice() {
+function startPractice(topicKey) {
   mode = "practice";
-  round = pickPrompts(Math.random);
-  beginRound();
+  practiceTopic = topicKey;
+  round = practicePrompts(topicKey);
+  beginRound([]);
 }
 
-function beginRound() {
-  current = 0;
-  results = [];
-  showPrompt();
+function startChallenge() {
+  mode = "challenge";
+  round = challenge.ids.map((id) => prompts[id]);
+  beginRound([]);
+}
+
+// Starts a round, or picks it up after the prompts that are already answered.
+function beginRound(answered) {
+  results = answered;
+  current = answered.length;
+  if (mode !== "challenge") challenge = null;
+  if (location.search !== "") history.replaceState(null, "", location.pathname);
+  if (current < round.length) {
+    showPrompt();
+  } else {
+    finishRound();
+  }
+}
+
+// Results are saved with the prompt's position and the answer's name.
+function packResult(r) {
+  return {
+    promptId: r.prompt.id, guess: r.guess, points: r.points,
+    answerName: r.answer ? r.answer.name : null, corrected: r.corrected, skipped: r.skipped,
+  };
+}
+
+function unpackResult(saved) {
+  const prompt = prompts[saved.promptId];
+  const answer = prompt.answers.find((a) => a.name === saved.answerName) || null;
+  return {
+    prompt, answer, guess: saved.guess, points: saved.points,
+    corrected: saved.corrected, rejected: [], skipped: saved.skipped === true,
+  };
+}
+
+// Today's answers so far, so closing or refreshing the page doesn't restart the round.
+function savedProgress() {
+  const progress = load("progress", null);
+  if (progress === null || progress.date !== dateKey()) return [];
+  const today = dailyPrompts(dayNumber());
+  const matches = progress.results.every((r, i) => today[i] && today[i].id === r.promptId);
+  return matches ? progress.results.map(unpackResult) : [];
+}
+
+// A friend's link looks like ?play=0.12.33.40.51&beat=312
+function readChallenge() {
+  const params = new URLSearchParams(location.search);
+  if (!params.has("play")) return null;
+  const ids = params.get("play").split(".").map(Number);
+  const valid = ids.length === ROUND_LENGTH && new Set(ids).size === ids.length
+    && ids.every((id) => Number.isInteger(id) && id >= 0 && id < prompts.length);
+  if (!valid) return null;
+  const beat = params.has("beat") ? Number(params.get("beat")) : NaN;
+  return { ids, beat: Number.isInteger(beat) && beat >= 0 && beat <= ROUND_LENGTH * 100 ? beat : null };
 }
 
 function renderRoundTrack() {
@@ -534,6 +667,11 @@ function showPrompt() {
   const prompt = round[current];
   renderRoundTrack();
   splitWords($("prompt-text"), prompt.text);
+  const topicIndex = TOPICS.findIndex((t) => t.key === prompt.topic);
+  $("prompt-topic").textContent = `Big Idea ${topicIndex + 1}: ${TOPICS[topicIndex].name}`;
+  const seen = load("seen", {});
+  seen[prompt.id] = Date.now();
+  save("seen", seen);
   locking = false;
   $("answer-form").classList.remove("locked", "expired");
   $("btn-lock").classList.remove("locked", "expired");
@@ -594,23 +732,42 @@ function timeUp() {
   lockIn(result.answer ? guess : "", result);
 }
 
-function lockIn(guess, result) {
+function skipPrompt() {
+  if (locking || !$("screen-prompt").classList.contains("active")) return;
+  lockIn("", { points: 0, answer: null, corrected: false }, true);
+}
+
+function lockIn(guess, result, skipped = false) {
   if (locking) return;
   locking = true;
   stopTimer();
   const prompt = round[current];
   results.push({
     prompt, guess, points: result.points, answer: result.answer, corrected: result.corrected,
-    rejected: rejected.slice(),
+    rejected: rejected.slice(), skipped,
   });
+  recordTopic(prompt.topic, result.points);
+  if (mode === "daily") {
+    save("progress", { date: dateKey(), results: results.map(packResult) });
+  }
   // A short beat that confirms the answer is in before the reveal
-  const state = result.answer ? "locked" : "expired";
-  $("answer-form").classList.add(state);
-  $("btn-lock").classList.add(state);
-  $("lock-label").textContent = result.answer ? "Locked in" : "Time’s up";
+  if (!skipped) {
+    const state = result.answer ? "locked" : "expired";
+    $("answer-form").classList.add(state);
+    $("btn-lock").classList.add(state);
+  }
+  $("lock-label").textContent = result.answer ? "Locked in" : skipped ? "Skipped" : "Time’s up";
   $("answer-input").readOnly = true;
   beep(result.answer ? 660 : 220, 0, 0.06, 0.04);
   later(() => showReveal(results[results.length - 1]), 420);
+}
+
+// Keep a running average for each Big Idea
+function recordTopic(topicKey, points) {
+  const averages = load("topics", {});
+  const record = averages[topicKey] || { sum: 0, n: 0 };
+  averages[topicKey] = { sum: record.sum + points, n: record.n + 1 };
+  save("topics", averages);
 }
 
 function nextPrompt() {
@@ -670,15 +827,14 @@ function showReveal(r) {
     $("reveal-note").textContent = `Same as ${r.answer.name}.` + triesNote;
   } else if (r.answer) {
     $("reveal-note").textContent = triesNote.trim();
-  } else if (tries > 0) {
-    $("reveal-note").textContent = `Time ran out. Not on the list: ${r.rejected.join(", ")}.`;
   } else {
-    $("reveal-note").textContent = "Time ran out.";
+    $("reveal-note").textContent = (r.skipped ? "You skipped this one." : "Time ran out.")
+      + (tries > 0 ? ` Not on the list: ${r.rejected.join(", ")}.` : "");
   }
 
   $("reveal-points").textContent = "+0";
   $("reveal-points").className = "big-points " + tier.css;
-  $("reveal-tier").textContent = tier.name;
+  $("reveal-tier").textContent = r.answer ? tier.name : "No points";
   $("reveal-tier").className = "tier-name " + tier.css;
   fillRegister($("reveal-register"), 0, tier.css, false);
   $("reveal-register").classList.remove("sheen");
@@ -690,6 +846,14 @@ function showReveal(r) {
   $("rarest-known").textContent = r.answer === rarest
     ? "That’s the rarest answer on our list."
     : `Rarest answer on our list: ${rarest.name}.`;
+
+  $("study-note").textContent = r.prompt.note;
+  $("all-answers").open = false;
+  $("all-answers-label").textContent = `See all ${r.prompt.answers.length} answers`;
+  renderAnswerGroups($("answer-groups"), r.prompt, r.answer);
+  $("announce").textContent = r.answer
+    ? `${r.answer.name}. ${r.points} points, ${tier.name}.`
+    : "No points.";
 
   $("btn-next").textContent = current + 1 < round.length ? "Next prompt" : "See results";
   showScreen("reveal");
@@ -750,11 +914,11 @@ function renderCrowd(r, tier) {
 
   if (same === 0) {
     const oneIn = Math.round(100 / r.answer.pct);
-    caption.innerHTML = `Only about <strong>1 in ${oneIn.toLocaleString()}</strong> players say ${escapeHtml(r.answer.name)}.`;
+    caption.innerHTML = `We estimate only <strong>1 in ${oneIn.toLocaleString()}</strong> players would say ${escapeHtml(r.answer.name)}.`;
   } else if (same === 1) {
-    caption.innerHTML = `About <strong>1 in 100</strong> players say ${escapeHtml(r.answer.name)}.`;
+    caption.innerHTML = `We estimate <strong>1 in 100</strong> players would say ${escapeHtml(r.answer.name)}.`;
   } else {
-    caption.innerHTML = `About <strong>${same} in 100</strong> players say ${escapeHtml(r.answer.name)}.`;
+    caption.innerHTML = `We estimate <strong>${same} in 100</strong> players would say ${escapeHtml(r.answer.name)}.`;
   }
 }
 
@@ -806,6 +970,31 @@ function renderAnswerBars(r) {
   });
 }
 
+// Every answer on a prompt's list, grouped by rarity with the rarest first
+function renderAnswerGroups(box, prompt, yours) {
+  box.innerHTML = "";
+  const groups = new Map();
+  for (const answer of [...prompt.answers].sort((a, b) => a.pct - b.pct)) {
+    const tier = rarityTier(pointsFor(answer.pct));
+    if (!groups.has(tier.name)) groups.set(tier.name, { tier, answers: [] });
+    groups.get(tier.name).answers.push(answer);
+  }
+  for (const { tier, answers } of groups.values()) {
+    const group = document.createElement("div");
+    group.className = "answer-group";
+    group.innerHTML = '<p class="group-name"><span class="swatch"></span><span></span></p><p class="group-answers"></p>';
+    group.querySelector(".swatch").classList.add(tier.css);
+    group.querySelector(".group-name").lastChild.textContent = tier.name;
+    const names = group.querySelector(".group-answers");
+    answers.forEach((answer, i) => {
+      const name = document.createElement(answer === yours ? "strong" : "span");
+      name.textContent = answer === yours ? `${answer.name} (you)` : answer.name;
+      names.append(i > 0 ? ", " : "", name);
+    });
+    box.appendChild(group);
+  }
+}
+
 // ---------- Results ----------
 function totalScore() {
   return results.reduce((sum, r) => sum + r.points, 0);
@@ -814,17 +1003,22 @@ function totalScore() {
 function finishRound() {
   if (mode === "daily") {
     const total = totalScore();
-    save("daily", {
-      date: dateKey(),
-      total,
-      results: results.map((r) => ({
-        promptId: r.prompt.id, guess: r.guess, points: r.points,
-        answerName: r.answer ? r.answer.name : null, corrected: r.corrected,
-      })),
-    });
+    save("daily", { date: dateKey(), total, results: results.map(packResult) });
+    save("progress", null);
+    save("history", scoreHistory());
     updateStats(total);
   }
   showResults();
+}
+
+// Daily scores, oldest first, including today's once it's been played.
+function scoreHistory() {
+  const history = load("history", []);
+  const today = load("daily", null);
+  if (today !== null && !history.some((day) => day.date === today.date)) {
+    history.push({ date: today.date, total: today.total });
+  }
+  return history.slice(-60);
 }
 
 function updateStats(total) {
@@ -847,7 +1041,11 @@ function updateStats(total) {
 
 function showResults() {
   const total = totalScore();
-  $("results-heading").textContent = mode === "daily" ? "Today’s round" : "Practice round";
+  const topic = TOPICS.find((t) => t.key === practiceTopic);
+  $("results-heading").textContent = mode === "daily" ? "Today’s round"
+    : mode === "challenge" ? "Your friend’s challenge"
+    : topic ? `${topic.name} practice`
+    : "Mixed practice";
   $("final-score").textContent = total;
   $("final-max").textContent = `/ ${round.length * 100}`;
 
@@ -867,9 +1065,12 @@ function showResults() {
 
     const row = document.createElement("li");
     row.style.setProperty("--i", i);
-    row.innerHTML = '<span class="row-q"></span><span class="row-a"></span><span class="row-p"></span>';
+    row.innerHTML = '<details><summary><span class="row-q"></span><span class="row-a"></span><span class="row-p"></span></summary>'
+      + '<p class="study-note"></p><div class="answer-groups"></div></details>';
+    row.querySelector(".study-note").textContent = r.prompt.note;
+    renderAnswerGroups(row.querySelector(".answer-groups"), r.prompt, r.answer);
     row.querySelector(".row-q").textContent = r.prompt.text;
-    row.querySelector(".row-a").textContent = r.answer ? r.answer.name : (r.guess || "No answer");
+    row.querySelector(".row-a").textContent = r.answer ? r.answer.name : (r.skipped ? "Skipped" : "No answer");
     row.querySelector(".row-p").textContent = "+" + r.points;
     row.querySelector(".row-p").classList.add(tier.css);
     rows.appendChild(row);
@@ -877,20 +1078,28 @@ function showResults() {
 
   const best = results.filter((r) => r.answer).sort((a, b) => a.answer.pct - b.answer.pct)[0];
   $("best-pick").textContent = best
-    ? `Your rarest pick: ${best.answer.name}, said by about ${formatPct(best.answer.pct)} of players.`
+    ? `Your rarest pick: ${best.answer.name}. We estimate ${formatPct(best.answer.pct)} of players would say it.`
     : "No answers on the list this time. Try thinking of a niche one you’re sure about.";
 
   $("btn-share").hidden = false;
   $("btn-share").classList.remove("copied");
-  $("share-label").textContent = "Copy results";
+  $("share-label").textContent = shareLabel();
   $("share-status").textContent = "";
+  $("btn-again").textContent = mode === "practice" ? "Play another" : "Mixed practice";
   $("next-daily").textContent = mode === "daily" ? nextDailyText() : "";
   stopTimer();
   showScreen("results");
   window.scrollTo(0, 0);
 
-  $("rank").textContent = roundSummary(total);
+  $("rank").textContent = challengeOutcome(total) + roundSummary(total);
   rollNumber($("final-score"), total);
+}
+
+function challengeOutcome(total) {
+  if (mode !== "challenge" || challenge.beat === null) return "";
+  const gap = total - challenge.beat;
+  if (gap === 0) return `You tied your friend at ${total}. `;
+  return gap > 0 ? `You beat your friend by ${gap}. ` : `${-gap} short of your friend’s ${challenge.beat}. `;
 }
 
 // One plain-language line about how the round went.
@@ -915,10 +1124,21 @@ function nextDailyText() {
   return `New prompts in ${h > 0 ? `${h} h ` : ""}${m} min.`;
 }
 
+function shareLabel() {
+  return mode === "daily" ? "Copy results" : "Copy challenge link";
+}
+
+// Daily results are just a score, because everyone already has the same prompts.
+// Other rounds carry a link that gives a friend the same five.
 function shareText() {
   const squares = results.map((r) => rarityTier(r.points).emoji).join("");
-  const label = mode === "daily" ? `rarebit ${dateKey()}` : "rarebit practice";
-  return `${label}\n${squares} ${totalScore()}/${round.length * 100}\n${location.origin}${location.pathname}`;
+  const total = totalScore();
+  const home = location.origin + location.pathname;
+  if (mode === "daily") {
+    return `rarebit ${dateKey()}\n${squares} ${total}/${round.length * 100}\n${home}`;
+  }
+  const link = `${home}?play=${round.map((p) => p.id).join(".")}&beat=${total}`;
+  return `I scored ${total}/${round.length * 100} on rarebit. Same five prompts, can you beat it?\n${squares}\n${link}`;
 }
 
 function copyResults() {
@@ -927,10 +1147,12 @@ function copyResults() {
     .then(() => {
       replay($("btn-share"), "copied");
       $("share-label").textContent = "Copied";
-      $("share-status").textContent = "Paste it anywhere to share your round.";
+      $("share-status").textContent = mode === "daily"
+        ? "Paste it anywhere to share your round."
+        : "Send it to a friend. They’ll get the same five prompts.";
       later(() => {
         $("btn-share").classList.remove("copied");
-        $("share-label").textContent = "Copy results";
+        $("share-label").textContent = shareLabel();
       }, 2200);
     })
     .catch(() => { $("share-status").textContent = text; });
@@ -956,9 +1178,59 @@ function openStats() {
   }
   $("stats-rarest").textContent = s.rarest
     ? `Rarest answer you’ve given: ${s.rarest.name} for “${s.rarest.prompt}”.`
-    : "Play a daily round to start your stats. Practice rounds don’t count.";
+    : "Play a daily round to start your stats. Practice only counts toward your Big Idea averages.";
+  renderHistory();
   $("dialog-stats").showModal();
   $("stat-grid").querySelectorAll("dd").forEach((dd) => countUp(dd, Number(dd.dataset.value), ""));
+}
+
+// Bar chart of the last 14 days. Days you didn't play stay empty.
+const HISTORY_DAYS = 14;
+
+function shortDate(key) {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+function renderHistory() {
+  const history = scoreHistory();
+  const max = ROUND_LENGTH * 100;
+  const days = [];
+  for (let offset = 1 - HISTORY_DAYS; offset <= 0; offset++) {
+    const date = dateKey(offset);
+    const played = history.find((day) => day.date === date);
+    days.push({ date, total: played ? played.total : null });
+  }
+  const playedDays = days.filter((day) => day.total !== null);
+  $("history").hidden = playedDays.length === 0;
+  if (playedDays.length === 0) return;
+
+  const latest = playedDays[playedDays.length - 1];
+  const describe = (day) => `${shortDate(day.date)}: ${day.total === null ? "not played" : `${day.total} points`}`;
+  const readout = $("history-readout");
+  const plot = $("history-bars");
+  readout.textContent = describe(latest);
+  plot.innerHTML = "";
+  for (const day of days) {
+    const column = document.createElement("div");
+    column.className = "history-day" + (day.total === null ? " empty" : "");
+    const bar = document.createElement("span");
+    bar.style.height = day.total === null ? "0" : `${Math.max(1, (day.total / max) * 100)}%`;
+    column.appendChild(bar);
+    column.addEventListener("pointerenter", () => { readout.textContent = describe(day); });
+    column.addEventListener("pointerdown", () => { readout.textContent = describe(day); });
+    plot.appendChild(column);
+  }
+  plot.onpointerleave = () => { readout.textContent = describe(latest); };
+  $("history-first").textContent = shortDate(days[0].date);
+
+  const table = $("history-table");
+  table.innerHTML = "<caption>Daily scores, last 14 days</caption><tr><th>Day</th><th>Score</th></tr>";
+  for (const day of playedDays) {
+    const tr = table.insertRow();
+    tr.insertCell().textContent = shortDate(day.date);
+    tr.insertCell().textContent = day.total;
+  }
 }
 
 function setSound(on) {
@@ -1053,10 +1325,12 @@ function startDotGrid() {
 // Start-up
 // ====================================================================
 
-
+$("btn-challenge").addEventListener("click", startChallenge);
 $("btn-daily").addEventListener("click", startDaily);
-$("btn-practice").addEventListener("click", startPractice);
-$("btn-again").addEventListener("click", startPractice);
+$("btn-practice").addEventListener("click", () => startPractice(null));
+$("btn-again").addEventListener("click", () => startPractice(mode === "practice" ? practiceTopic : null));
+$("btn-home").addEventListener("click", () => { if (mode === "challenge") challenge = null; showTitle(); window.scrollTo(0, 0); });
+$("btn-skip").addEventListener("click", skipPrompt);
 $("btn-next").addEventListener("click", nextPrompt);
 $("btn-share").addEventListener("click", copyResults);
 $("btn-help").addEventListener("click", () => $("dialog-help").showModal());
@@ -1078,6 +1352,7 @@ document.querySelectorAll("dialog").forEach((dialog) => {
 
 setSound(soundOn);
 startDotGrid();
+challenge = readChallenge();
 showTitle();
 
 // First visit: show how to play

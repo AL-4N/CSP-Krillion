@@ -6,12 +6,14 @@ Live: https://csp-krillion.alan-ht-wang.workers.dev/
 
 ## How it plays
 
-- **Daily round:** 5 prompts, 20 seconds each, the same for everyone that day. One try per day.
-- **Practice round:** 5 random prompts, as many times as you like. Doesn't count toward stats.
-- **Scoring:** points depend on how many players give that answer (`pointsFor` in `game.js`). Python ≈ 14, Haskell ≈ 97.
-- **Wrong answers bounce back:** if it isn't on the list, try again until time runs out.
+- **Daily round:** 5 prompts, one from each AP CSP Big Idea, 20 seconds each, the same for everyone that day. One try per day, and refreshing picks up where you left off.
+- **Practice:** a mix of all five Big Ideas, or five prompts from just one. It counts toward your Big Idea averages, not your streak.
+- **Study notes:** every answer comes with a short fact from the course and the full answer list, grouped by rarity.
+- **Challenge links:** after a practice round, copy a link that gives a friend the same five prompts and your score to beat.
+- **Scoring:** points depend on how many players we estimate would give that answer (`pointsFor` in `game.js`). Python ≈ 14, Haskell ≈ 97.
+- **Wrong answers bounce back:** if it isn't on the list, try again until time runs out, or skip.
 - **Autocorrect:** ignores case, spaces and punctuation, accepts other spellings ("JS" → JavaScript) and fixes typos ("javscript" → JavaScript). Short answers must be exact.
-- **Stats and streaks** are saved in the player's own browser.
+- **Stats, streaks and score history** are saved in the player's own browser.
 
 ## Files
 
@@ -19,17 +21,20 @@ Live: https://csp-krillion.alan-ht-wang.workers.dev/
 public/        everything the website serves
   index.html   the screens and dialogs
   style.css    colors, type, layout
-  prompts.js   the question bank (39 prompts, ~1,100 answers)
+  prompts.js   the question bank (69 prompts, ~2,300 answers)
   game.js      matching, scoring, rounds, stats, sound
+  og.png       the picture shown when the site is shared
 ```
 
 ## Adding a prompt
 
-Add an entry to `PROMPTS` in `public/prompts.js`:
+Add an entry to the **end** of `PROMPTS` in `public/prompts.js`. Saved rounds and challenge links remember prompts by position, so don't reorder or delete old ones.
 
 ```js
 {
   text: "Name a sorting algorithm",
+  topic: "algorithms",                    // create, data, algorithms, systems or impact
+  note: "Binary search only works on sorted data.",
   ignore: ["sort"],                       // optional: words that don't matter
   answers: [
     ["Bubble sort", 30],                  // [name, percent of players]
@@ -50,6 +55,7 @@ The repo is connected to Cloudflare. Every push to `main` updates the live site.
 
 - Procedure with a parameter: `scoreAnswer(guess, prompt)` (sequencing, selection, iteration over `prompt.answers`)
 - List: `PROMPTS` / `prompt.answers`
+- Shorter procedure to explain: `dailyPrompts(day)`, which uses MOD to deal one prompt per Big Idea
 - Input: the typed answer. Output: the reveal and results screens.
 - Check the current College Board handout before submitting.
 

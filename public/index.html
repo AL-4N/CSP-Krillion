@@ -4,12 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>rarebit: daily computer science trivia</title>
-  <meta name="description" content="A daily computer science trivia game. Every right answer scores. The rarer it is, the more it's worth.">
+  <meta name="description" content="A daily trivia game for AP Computer Science Principles. One prompt from each Big Idea, and rarer answers score more.">
   <meta name="theme-color" content="#1F3EF0">
   <meta property="og:type" content="website">
   <meta property="og:title" content="rarebit: daily computer science trivia">
-  <meta property="og:description" content="Five prompts a day. Every right answer scores, and rare answers score more.">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:description" content="Five prompts a day, one from each AP CSP Big Idea. Every right answer scores, and rare answers score more.">
+  <meta property="og:url" content="https://csp-krillion.alan-ht-wang.workers.dev/">
+  <meta property="og:image" content="https://csp-krillion.alan-ht-wang.workers.dev/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="rarebit: Think past the obvious. Python scores 14 points, Haskell scores 97.">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231F3EF0'/%3E%3Crect x='4' y='4' width='8' height='8' rx='1' fill='%23FFC21A'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,7 +46,7 @@
     <!-- TITLE -->
     <section class="screen active" id="screen-title" aria-labelledby="title-heading">
       <h1 class="hero" id="title-heading">Think past the obvious.</h1>
-      <p class="lede">Every right answer scores. The fewer people who say it, the more it’s worth.</p>
+      <p class="lede" id="lede">Every right answer scores. The fewer people who say it, the more it’s worth.</p>
 
       <figure class="demo" aria-label="Example: Python scores 14 points, Haskell scores 97">
         <figcaption class="demo-q">Name a programming language</figcaption>
@@ -58,10 +63,19 @@
       </figure>
 
       <div class="actions">
+        <button class="btn btn-primary" id="btn-challenge" hidden>Play the challenge</button>
         <button class="btn btn-primary" id="btn-daily">Play today’s round</button>
-        <button class="btn btn-secondary" id="btn-practice">Practice round</button>
+        <button class="btn btn-secondary" id="btn-practice">Mixed practice</button>
       </div>
       <p class="fine" id="title-status"></p>
+
+      <section class="topics" aria-labelledby="topics-heading">
+        <div class="topics-head">
+          <h2 class="list-heading" id="topics-heading">Practice one Big Idea</h2>
+          <span class="topics-key">Your average</span>
+        </div>
+        <ol class="topic-list" id="topic-list"></ol>
+      </section>
     </section>
 
     <!-- PROMPT -->
@@ -71,19 +85,23 @@
         <span class="seconds" id="timer-text" aria-label="Seconds left">20</span>
       </div>
 
+      <p class="prompt-topic" id="prompt-topic"></p>
       <h2 class="prompt" id="prompt-text">Name a programming language</h2>
 
       <form class="answer-form" id="answer-form" autocomplete="off">
         <label class="visually-hidden" for="answer-input">Your answer</label>
-        <input class="answer-input" id="answer-input" type="text" maxlength="60" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Type an answer">
+        <input class="answer-input" id="answer-input" type="text" maxlength="60" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Type an answer" enterkeyhint="go">
         <button class="btn btn-primary btn-icon" type="submit" id="btn-lock"><svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="lock-label">Lock in</span></button>
       </form>
-      <p class="fine" id="form-hint">Typos are fine. We’ll figure out what you meant.</p>
+      <div class="hint-row">
+        <p class="fine" id="form-hint">Typos are fine.</p>
+        <button class="link-btn" id="btn-skip" type="button">Skip</button>
+      </div>
       <ul class="tried" id="tried" aria-label="Answers you tried"></ul>
     </section>
 
     <!-- REVEAL -->
-    <section class="screen" id="screen-reveal" aria-live="polite">
+    <section class="screen" id="screen-reveal">
       <p class="reveal-q" id="reveal-q"></p>
       <p class="reveal-answer" id="reveal-answer"></p>
       <p class="reveal-note" id="reveal-note"></p>
@@ -98,11 +116,18 @@
         <figcaption class="crowd-caption" id="crowd-caption"></figcaption>
       </figure>
 
+      <h3 class="list-heading">Worth knowing</h3>
+      <p class="study-note" id="study-note"></p>
+
       <h3 class="list-heading">What most people say</h3>
       <ul class="answer-bars" id="top-answers"></ul>
       <p class="fine" id="rarest-known"></p>
+      <details class="all-answers" id="all-answers">
+        <summary id="all-answers-label">See all answers</summary>
+        <div class="answer-groups" id="answer-groups"></div>
+      </details>
 
-      <div class="actions">
+      <div class="actions actions-stick">
         <button class="btn btn-primary" id="btn-next">Next</button>
       </div>
     </section>
@@ -119,16 +144,18 @@
 
       <div class="actions">
         <button class="btn btn-primary btn-icon" id="btn-share"><svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="share-label">Copy results</span></button>
-        <button class="btn btn-secondary" id="btn-again">Practice round</button>
+        <button class="btn btn-secondary" id="btn-again">Mixed practice</button>
+        <button class="btn btn-secondary" id="btn-home">Home</button>
       </div>
       <p class="fine" id="share-status" role="status"></p>
       <p class="fine" id="next-daily"></p>
     </section>
   </main>
   </div>
+  <p class="visually-hidden" role="status" id="announce"></p>
 
   <footer class="site-footer">
-    <p>Daily trivia for AP Computer Science Principles.</p>
+    <p>For AP Computer Science Principles students. AP is a trademark of the College Board, which isn’t involved with this site.</p>
     <p>Popularity figures are early estimates. <button class="link-btn" id="btn-how-scoring" type="button">How scoring works</button></p>
   </footer>
 
@@ -136,11 +163,11 @@
   <dialog class="panel" id="dialog-help" aria-labelledby="help-heading">
     <h2 id="help-heading">How to play</h2>
     <ul class="help-list">
-      <li>You get 5 prompts with 20 seconds each. Type any correct answer and press Enter.</li>
+      <li>A round has 5 prompts with 20 seconds each, one from each AP CSP Big Idea. Type any correct answer and press Enter.</li>
       <li>Points depend on how many people give the same answer. Python is worth a little. Haskell is worth a lot.</li>
       <li>Typos and other spellings still count: “javscript” and “JS” both count as JavaScript.</li>
-      <li>If your answer isn’t on our list, it bounces back. Try another before time runs out. No valid answer means 0 points.</li>
-      <li>Everyone gets the same 5 prompts each day. Practice rounds are random and don’t touch your stats.</li>
+      <li>If your answer isn’t on our list, it bounces back. Try another before time runs out, or skip for 0 points.</li>
+      <li>Everyone gets the same 5 prompts each day. Practice as much as you like: it counts toward your Big Idea averages, not your streak.</li>
     </ul>
     <h3>Rarity</h3>
     <dl class="tier-key">
@@ -156,6 +183,18 @@
   <dialog class="panel" id="dialog-stats" aria-labelledby="stats-heading">
     <h2 id="stats-heading">Your stats</h2>
     <dl class="stat-grid" id="stat-grid"></dl>
+    <section class="history" id="history" aria-labelledby="history-heading" hidden>
+      <div class="history-head">
+        <h3 id="history-heading">Last 14 days</h3>
+        <span class="history-readout" id="history-readout"></span>
+      </div>
+      <div class="history-plot" aria-hidden="true">
+        <span class="history-max">500</span>
+        <div class="history-bars" id="history-bars"></div>
+      </div>
+      <div class="history-axis" aria-hidden="true"><span id="history-first"></span><span>Today</span></div>
+      <table class="visually-hidden" id="history-table"></table>
+    </section>
     <p class="fine" id="stats-rarest"></p>
     <form method="dialog"><button class="btn btn-primary">Close</button></form>
   </dialog>
