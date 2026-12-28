@@ -15,6 +15,10 @@ Live: https://csp-krillion.alan-ht-wang.workers.dev/
 - **Autocorrect:** ignores case, spaces and punctuation, accepts other spellings ("JS" → JavaScript) and fixes typos ("javscript" → JavaScript). Short answers must be exact.
 - **Stats, streaks and score history** are saved in the player's own browser.
 
+## The look
+
+A hacker's terminal in pixel art. The rarer your answer, the higher the view climbs: rooftops, clouds, satellites, then the moon. All the art is drawn by code in `scene.js`, where pictures are rows of letters and each letter is a color. People who turn on "reduce motion" get a still version.
+
 ## Files
 
 ```
@@ -22,6 +26,7 @@ public/        everything the website serves
   index.html   the screens and dialogs
   style.css    colors, type, layout
   prompts.js   the question bank (69 prompts, ~2,300 answers)
+  scene.js     the pixel-art world and the rabbit (looks only)
   game.js      matching, scoring, rounds, stats, sound
   og.png       the picture shown when the site is shared
 ```

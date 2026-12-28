@@ -297,10 +297,6 @@ let locking = false;     // true for the short moment between locking in and the
 // ---------- Motion helpers ----------
 let sceneTimers = [];   // timeouts for the current screen's animation, cancelled when the screen changes
 
-function reduceMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
 function later(fn, ms) {
   sceneTimers.push(setTimeout(fn, reduceMotion() ? 0 : ms));
 }
@@ -320,12 +316,61 @@ function replay(el, className) {
 function showScreen(name) {
   clearScene();
   const sheet = $("sheet");
-  const fromHeight = sheet.getBoundingClientRect().height;
+  const from = { width: sheet.offsetWidth, height: sheet.getBoundingClientRect().height };
   sheet.getAnimations().forEach((a) => { if (a.id === "morph") a.cancel(); });
   document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
   $("screen-" + name).classList.add("active");
   sheet.dataset.screen = name;
-  morphHeight(sheet, fromHeight);
+  sheet.dataset.path = `~/rarebit/${mode}/` + (name === "results" ? "results" : `prompt-${current + 1}`);
+  Scene.show(name);
+  if (sheet.offsetWidth === from.width) {
+    morphHeight(sheet, from.height);
+  } else {
+    replay(sheet, "arriving");
+  }
+}
+
+// An answer as a pixel-art computer chip. Its color shows how rare it is,
+// and legendary ones shimmer. It starts face down.
+function makeChip(name, points, tier, label) {
+  const chip = document.createElement("div");
+  chip.className = "chip facedown " + tier.css;
+  chip.innerHTML = '<div class="chip-flip">'
+    + '<div class="chip-face chip-front"><span class="chip-body"></span>'
+    + '<span class="chip-tier"></span><span class="chip-points"></span><span class="chip-name"></span></div>'
+    + '<div class="chip-face chip-back" aria-hidden="true"><span class="chip-body"></span></div>'
+    + "</div>";
+  chip.querySelector(".chip-tier").textContent = label;
+  chip.querySelector(".chip-points").textContent = "+" + points;
+  chip.querySelector(".chip-name").textContent = name;
+  chip.style.setProperty("--name-size", name.length <= 9 ? "12cqw" : name.length <= 16 ? "9cqw" : "7.6cqw");
+  if (reduceMotion()) chip.classList.remove("facedown");
+  return chip;
+}
+
+// Turn a chip over. The name decodes and the points count up as it lands.
+function flipChip(chip, points, delay) {
+  if (reduceMotion()) return;
+  const name = chip.querySelector(".chip-name");
+  const text = name.textContent;
+  chip.querySelector(".chip-points").textContent = "+0";
+  later(() => {
+    chip.classList.remove("facedown");
+    decodeText(name, text);
+    countUp(chip.querySelector(".chip-points"), points);
+  }, delay);
+}
+
+// Fireworks in a rarity's colors: none for common answers, a full show for legendary
+const FIREWORK_COLORS = {
+  "tier-uncommon": ["#39FF88", "#D6FFE6"],
+  "tier-rare": ["#B79BFF", "#F0E8FF"],
+  "tier-legendary": ["#FFB627", "#FFE9B0", "#39FF88", "#F2FFF7"],
+};
+
+function celebrate(points) {
+  if (points < 40) return;
+  Scene.fireworks(FIREWORK_COLORS[rarityTier(points).css], points < 75 ? 1 : points < 90 ? 3 : 8);
 }
 
 // The card grows or shrinks to fit the new screen instead of jumping
@@ -420,33 +465,6 @@ function rollNumber(el, value) {
   });
 }
 
-// Small squares that burst out of an element, for rare and legendary picks
-function burst(anchor, tierCss, count) {
-  if (reduceMotion() || !anchor.animate) return;
-  const host = $("sheet");
-  const hostBox = host.getBoundingClientRect();
-  const box = anchor.getBoundingClientRect();
-  const x = box.left + box.width / 2 - hostBox.left;
-  const y = box.top + box.height / 2 - hostBox.top;
-  for (let i = 0; i < count; i++) {
-    const bit = document.createElement("span");
-    bit.className = "bit " + tierCss;
-    bit.style.left = x + "px";
-    bit.style.top = y + "px";
-    host.appendChild(bit);
-    const angle = (i / count) * Math.PI * 2 + Math.random() * 0.6;
-    const distance = 46 + Math.random() * 54;
-    const dx = Math.cos(angle) * distance;
-    const dy = Math.sin(angle) * distance * 0.75;
-    const spin = Math.round(Math.random() * 240 - 120);
-    const anim = bit.animate([
-      { transform: "translate(-50%, -50%) scale(1)", opacity: 1 },
-      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.3) rotate(${spin}deg)`, opacity: 0 },
-    ], { duration: 650 + Math.random() * 350, easing: "cubic-bezier(0.15, 0.7, 0.3, 1)" });
-    anim.onfinish = () => bit.remove();
-  }
-}
-
 function fillRegister(el, cellsLit, tierCss, animate) {
   el.className = el.className.replace(/\btier-\S+/g, "").trim() + " " + tierCss;
   if (el.children.length !== REGISTER_CELLS) {
@@ -501,7 +519,8 @@ function showTitle() {
   stopTimer();
   const hero = $("title-heading");
   hero.dataset.text = hero.dataset.text || hero.textContent;
-  splitWords(hero, hero.dataset.text);
+  decodeText(hero, hero.dataset.text);
+  buildDemo();
   showScreen("title");
   playDemo();
 }
@@ -533,41 +552,22 @@ function renderTopics() {
   });
 }
 
-// The home-screen example types itself out and scores itself.
-function playDemo() {
-  const script = [
-    { name: "Python", points: 14, tier: "tier-common" },
-    { name: "Haskell", points: 97, tier: "tier-legendary" },
-  ];
-  document.querySelectorAll(".demo-row").forEach((row, i) => {
-    const s = script[i];
-    const answer = row.querySelector(".demo-answer");
-    const register = row.querySelector(".register");
-    const points = row.querySelector(".demo-points");
-    answer.classList.remove("typing");
-    if (reduceMotion()) {
-      answer.textContent = s.name;
-      fillRegister(register, cellsFor(s.points), s.tier, false);
-      points.textContent = "+" + s.points;
-      return;
-    }
-    answer.textContent = "";
-    points.textContent = "";
-    fillRegister(register, 0, s.tier, false);
+// The home-screen example: a common answer next to a legendary one.
+const DEMO = [{ name: "Python", points: 14 }, { name: "Haskell", points: 97 }];
 
-    const start = 650 + i * 1750;
-    later(() => answer.classList.add("typing"), start);
-    [...s.name].forEach((_, k) => {
-      later(() => { answer.textContent = s.name.slice(0, k + 1); }, start + 250 + k * 80);
-    });
-    const typed = start + 250 + s.name.length * 80 + 120;
-    later(() => {
-      answer.classList.remove("typing");
-      fillRegister(register, cellsFor(s.points), s.tier, true);
-      countUp(points, s.points);
-    }, typed);
-    if (s.points >= 75) later(() => replay(register, "sheen"), typed + 620);
-  });
+function buildDemo() {
+  const showcase = $("showcase");
+  showcase.innerHTML = "";
+  for (const { name, points } of DEMO) {
+    const tier = rarityTier(points);
+    showcase.appendChild(makeChip(name, points, tier, tier.name));
+  }
+}
+
+function playDemo() {
+  const [common, legendary] = $("showcase").children;
+  flipChip(common, DEMO[0].points, 450);
+  flipChip(legendary, DEMO[1].points, 1050);
 }
 
 // ---------- Round flow ----------
@@ -602,11 +602,27 @@ function beginRound(answered) {
   current = answered.length;
   if (mode !== "challenge") challenge = null;
   if (location.search !== "") history.replaceState(null, "", location.pathname);
+  if (!load("seen-help", false)) {
+    explainThenStart(answered);
+    return;
+  }
   if (current < round.length) {
     showPrompt();
   } else {
     finishRound();
   }
+}
+
+// The first round ever: show the rules, and start the clock once they're closed.
+function explainThenStart(answered) {
+  save("seen-help", true);
+  const close = $("help-close");
+  close.textContent = "Start the round";
+  $("dialog-help").addEventListener("close", () => {
+    close.textContent = "Got it";
+    beginRound(answered);
+  }, { once: true });
+  $("dialog-help").showModal();
 }
 
 // Results are saved with the prompt's position and the answer's name.
@@ -720,6 +736,7 @@ function rejectGuess(guess) {
   void input.offsetWidth; // restart the shake animation
   input.classList.add("shake");
   input.select();
+  Rabbit.act("flinch");
   beep(150, 0, 0.12, 0.05);
   beep(110, 0.1, 0.16, 0.05);
 }
@@ -798,9 +815,10 @@ function stopTimer() {
 function tick() {
   const msLeft = Math.max(0, deadline - Date.now());
   const secondsLeft = Math.ceil(msLeft / 1000);
-  $("timer-bar").style.transform = `scaleX(${msLeft / (SECONDS_PER_PROMPT * 1000)})`;
+  $("timer-ring").style.strokeDashoffset = 100 * (1 - msLeft / (SECONDS_PER_PROMPT * 1000));
   if (secondsLeft !== lastTickSecond) {
     $("timer-text").textContent = secondsLeft;
+    if (secondsLeft <= 5) Rabbit.act("hop");
     if (lastTickSecond !== null) replay($("timer-text"), "tick");
   }
   $("sheet").classList.toggle("hurry", msLeft <= 5000);
@@ -817,14 +835,12 @@ function tick() {
 function showReveal(r) {
   const tier = rarityTier(r.points);
   $("reveal-q").textContent = r.prompt.text;
-  decodeText($("reveal-answer"), r.guess === "" ? "No answer" : r.guess);
-
   const tries = r.rejected.length;
   const triesNote = tries === 0 ? "" : ` Got it after ${tries} wrong ${tries === 1 ? "try" : "tries"}.`;
   if (r.answer && r.corrected) {
-    $("reveal-note").textContent = `Counted as ${r.answer.name}.` + triesNote;
+    $("reveal-note").textContent = `You typed “${r.guess}”. Close enough.` + triesNote;
   } else if (r.answer && normalize(r.guess, []) !== normalize(r.answer.name, [])) {
-    $("reveal-note").textContent = `Same as ${r.answer.name}.` + triesNote;
+    $("reveal-note").textContent = `You typed “${r.guess}”.` + triesNote;
   } else if (r.answer) {
     $("reveal-note").textContent = triesNote.trim();
   } else {
@@ -832,10 +848,11 @@ function showReveal(r) {
       + (tries > 0 ? ` Not on the list: ${r.rejected.join(", ")}.` : "");
   }
 
-  $("reveal-points").textContent = "+0";
-  $("reveal-points").className = "big-points " + tier.css;
-  $("reveal-tier").textContent = r.answer ? tier.name : "No points";
-  $("reveal-tier").className = "tier-name " + tier.css;
+  const chip = makeChip(
+    r.answer ? r.answer.name : r.skipped ? "Skipped" : "No answer",
+    r.points, tier, r.answer ? tier.name : "No points"
+  );
+  $("reveal-chip").replaceChildren(chip);
   fillRegister($("reveal-register"), 0, tier.css, false);
   $("reveal-register").classList.remove("sheen");
 
@@ -860,21 +877,16 @@ function showReveal(r) {
   window.scrollTo(0, 0);
   $("btn-next").focus({ preventScroll: true });
 
-  // 1) the score counts up while the meter fills  2) the tier lands  3) rare picks shine
+  // 1) the rabbit leaps and the view climbs  2) the chip turns over  3) the meter fills  4) fireworks
+  if (r.points > 0) Rabbit.act("leap");
+  Scene.climbTo(r.points);
+  flipChip(chip, r.points, 260);
+  later(() => fillRegister($("reveal-register"), cellsFor(r.points), tier.css, true), 480);
   later(() => {
-    fillRegister($("reveal-register"), cellsFor(r.points), tier.css, true);
-    countUp($("reveal-points"), r.points);
-  }, 180);
-  later(() => {
-    $("reveal-tier").classList.add("show");
     tierSound(r.points);
-    if (r.points >= 75) {
-      replay($("reveal-register"), "sheen");
-      replay($("reveal-tier"), "sheen");
-      burst($("reveal-tier"), tier.css, r.points >= 90 ? 16 : 10);
-    }
-    if (r.points >= 90) replay($("reveal-points"), "glow");
-  }, 820);
+    celebrate(r.points);
+    if (r.points >= 75) replay($("reveal-register"), "sheen");
+  }, 860);
 }
 
 // ---------- Crowd: 100 players, lit up if they said the same thing as you ----------
@@ -906,7 +918,7 @@ function renderCrowd(r, tier) {
     person.className = "person";
     if (matching.has(i)) {
       person.classList.add("same");
-      person.style.setProperty("--delay", reduce ? "0ms" : `${750 + order.indexOf(i) * (same > 30 ? 12 : 35)}ms`);
+      person.style.setProperty("--delay", reduce ? "0ms" : `${900 + order.indexOf(i) * (same > 30 ? 12 : 35)}ms`);
     }
     if (i === youIndex) person.classList.add("you");
     grid.appendChild(person);
@@ -1056,11 +1068,11 @@ function showResults() {
   results.forEach((r, i) => {
     const tier = rarityTier(r.points);
     const tile = document.createElement("li");
-    tile.className = "tile " + tier.css + (r.points >= 90 ? " sheen" : "");
-    tile.style.setProperty("--i", i);
     beep(r.points <= 0 ? 196 : 330 + r.points * 4, 0.15 + i * 0.16, 0.08, 0.04);
-    tile.textContent = r.points;
-    tile.setAttribute("aria-label", `${r.points} points, ${tier.name}`);
+    const chip = makeChip(r.answer ? r.answer.name : "No answer", r.points, tier, tier.name);
+    chip.classList.add("mini");
+    chip.querySelector(".chip-points").textContent = r.points;
+    tile.appendChild(chip);
     tiles.appendChild(tile);
 
     const row = document.createElement("li");
@@ -1093,6 +1105,15 @@ function showResults() {
 
   $("rank").textContent = challengeOutcome(total) + roundSummary(total);
   rollNumber($("final-score"), total);
+
+  // Rise to the round's average height, turning the five chips over one at a time
+  Scene.climbTo(total / round.length);
+  document.querySelectorAll("#result-tiles .chip").forEach((chip, i) => {
+    later(() => {
+      chip.classList.remove("facedown");
+      celebrate(results[i].points);
+    }, 350 + i * 220);
+  });
 }
 
 function challengeOutcome(total) {
@@ -1243,85 +1264,6 @@ function setSound(on) {
 
 
 // ====================================================================
-// Dot grid in the blue band: a few bits light up, rarely a gold one,
-// and the dots near the pointer glow
-// ====================================================================
-
-function startDotGrid() {
-  const canvas = $("matrix");
-  const ctx = canvas.getContext && canvas.getContext("2d");
-  if (!ctx) return;
-  const GAP = 18;
-  const SIZE = 3;
-  let width = 0, height = 0, cols = 0, rows = 0;
-  let glow = new Float32Array(0);
-  let gold = new Uint8Array(0);
-  const pointer = { x: -9999, y: -9999 };
-
-  function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = canvas.clientWidth;
-    height = canvas.clientHeight;
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    cols = Math.ceil(width / GAP);
-    rows = Math.ceil(height / GAP);
-    glow = new Float32Array(cols * rows);
-    gold = new Uint8Array(cols * rows);
-  }
-
-  function draw() {
-    ctx.clearRect(0, 0, width, height);
-    for (let r = 0; r < rows; r++) {
-      const y = r * GAP + GAP / 2;
-      const fade = Math.max(0, 1 - y / height);
-      for (let c = 0; c < cols; c++) {
-        const i = r * cols + c;
-        const x = c * GAP + GAP / 2;
-        const near = Math.max(0, 1 - Math.hypot(x - pointer.x, y - pointer.y) / 140);
-        const alpha = (0.09 + glow[i] * 0.55 + near * 0.4) * fade;
-        if (alpha < 0.01) continue;
-        ctx.globalAlpha = Math.min(1, alpha);
-        ctx.fillStyle = gold[i] && glow[i] > 0.05 ? "#FFC21A" : "#FFFFFF";
-        ctx.fillRect(x - SIZE / 2, y - SIZE / 2, SIZE, SIZE);
-      }
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  let last = 0;
-  function frame(now) {
-    requestAnimationFrame(frame);
-    if (document.hidden || now - last < 33) return; // about 30 frames a second
-    last = now;
-    if (Math.random() < 0.5) {
-      const i = Math.floor(Math.random() * glow.length);
-      glow[i] = 1;
-      gold[i] = Math.random() < 0.12 ? 1 : 0;
-    }
-    for (let i = 0; i < glow.length; i++) glow[i] *= 0.96;
-    draw();
-  }
-
-  window.addEventListener("resize", () => { resize(); draw(); });
-  window.addEventListener("pointermove", (event) => {
-    const box = canvas.getBoundingClientRect();
-    pointer.x = event.clientX - box.left;
-    pointer.y = event.clientY - box.top;
-  });
-  document.addEventListener("pointerleave", () => { pointer.x = pointer.y = -9999; });
-
-  resize();
-  if (reduceMotion()) {
-    draw();
-  } else {
-    requestAnimationFrame(frame);
-  }
-}
-
-
-// ====================================================================
 // Start-up
 // ====================================================================
 
@@ -1338,6 +1280,9 @@ $("btn-how-scoring").addEventListener("click", () => $("dialog-help").showModal(
 $("btn-stats").addEventListener("click", openStats);
 $("btn-sound").addEventListener("click", () => setSound(!soundOn));
 
+// The rabbit bounces as you type
+$("answer-input").addEventListener("input", () => Rabbit.act("hop"));
+
 $("answer-form").addEventListener("submit", (event) => {
   event.preventDefault();
   trySubmit();
@@ -1351,12 +1296,6 @@ document.querySelectorAll("dialog").forEach((dialog) => {
 });
 
 setSound(soundOn);
-startDotGrid();
+Scene.start();
 challenge = readChallenge();
 showTitle();
-
-// First visit: show how to play
-if (!load("seen-help", false)) {
-  save("seen-help", true);
-  $("dialog-help").showModal();
-}
