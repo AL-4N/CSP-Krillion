@@ -12,7 +12,7 @@ Live: https://csp-krillion.alan-ht-wang.workers.dev/
 - **Challenge links:** after a practice round, copy a link that gives a friend the same five prompts and your score to beat.
 - **Scoring:** points depend on how many players we estimate would give that answer (`pointsFor` in `game.js`). Python ≈ 14, Haskell ≈ 97.
 - **Wrong answers bounce back:** if it isn't on the list, try again until time runs out, or skip.
-- **Autocorrect:** ignores case, spaces and punctuation, accepts other spellings ("JS" → JavaScript) and fixes typos ("javscript" → JavaScript). Short answers must be exact.
+- **Autocorrect:** ignores case, spaces and punctuation, accepts other spellings ("JS" → JavaScript) and fixes typos ("javscript" → JavaScript). Short answers must be exact, and a word that is a right answer to another prompt is never treated as a typo ("Meta" is not "fixed" to "MEGA").
 - **Stats, streaks and score history** are saved in the player's own browser.
 
 ## The look
@@ -25,7 +25,7 @@ A hacker's terminal in pixel art. The rarer your answer, the higher the view cli
 public/        everything the website serves
   index.html   the screens and dialogs
   style.css    colors, type, layout
-  prompts.js   the question bank (69 prompts, ~2,300 answers)
+  prompts.js   the question bank (69 prompts, ~3,500 answers)
   scene.js     the pixel-art world and the rabbit (looks only)
   game.js      matching, scoring, rounds, stats, sound
   og.png       the picture shown when the site is shared

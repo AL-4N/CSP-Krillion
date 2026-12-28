@@ -92,6 +92,10 @@ function scoreAnswer(guess, prompt) {
     return { points: 0, answer: null, corrected: false };
   }
 
+  // A right answer to some other prompt is a real word, not a typo of this one.
+  // Without this, "Meta" would be "fixed" to "MEGA" when the prompt is cloud services.
+  const isRealWord = knownWords.has(cleaned);
+
   let closest = null;
   let closestDistance = Infinity;
 
@@ -100,7 +104,8 @@ function scoreAnswer(guess, prompt) {
       if (key === cleaned) {
         return { points: pointsFor(answer.pct), answer: answer, corrected: false };
       }
-      if (!prompt.exact && cleaned[0] === key[0]) {
+      const isPlural = cleaned + "s" === key || key + "s" === cleaned;
+      if (!prompt.exact && cleaned[0] === key[0] && (isPlural || !isRealWord)) {
         const distance = editDistance(cleaned, key);
         const allowed = typoAllowance(Math.min(cleaned.length, key.length));
         if (distance <= allowed && distance < closestDistance) {
@@ -136,13 +141,17 @@ function buildPrompts(raw) {
     exact: p.exact === true,
     answers: p.answers.map(([name, pct, aliases]) => {
       const spellings = [name].concat(aliases ? aliases.split(",") : []);
-      const keys = spellings.map((s) => normalize(s, p.ignore)).filter((k) => k !== "");
+      // Keep both forms, so "bubble", "bubble sort" and "bubblesort" all match.
+      const keys = spellings.flatMap((s) => [normalize(s, p.ignore), normalize(s)]).filter((k) => k !== "");
       return { name, pct, keys: [...new Set(keys)] };
     }),
   }));
 }
 
 const prompts = buildPrompts(PROMPTS);
+
+// Every accepted spelling of every answer, used to tell real words from typos.
+const knownWords = new Set(prompts.flatMap((p) => p.answers.flatMap((a) => a.keys)));
 
 
 // ====================================================================
