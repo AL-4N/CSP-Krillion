@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://rarebit.alan-ht-wang.workers.dev/"><img src="docs/home.png" alt="rarebit's home screen: a pixel-art neon city built out of computers, with a pink moon and a white rabbit in sunglasses. Python scores 14 points and Haskell scores 97." width="100%"></a>
+<a href="https://rarebit.alan-ht-wang.workers.dev/"><img src="docs/home.png" alt="rarebit's home screen: a pixel-art city at night, built out of computers. On a rooftop, a hooded rabbit works at five glowing screens. Python scores 14 points and Haskell scores 97." width="100%"></a>
 
 # rarebit
 
@@ -17,11 +17,11 @@ Every right answer scores. The fewer people who say it, the more it's worth.
 
 ## How it plays
 
-Five prompts a day, one from each AP CSP Big Idea, 20 seconds each. The window changes color with the Big Idea.
+Five prompts a day, one from each AP CSP Big Idea, 20 seconds each. Every Big Idea has its own animated scene.
 
 | Answer the prompt | See how rare it was |
 | :---: | :---: |
-| <img src="docs/prompt.png" alt="The prompt “Name an HTML tag” in a pink terminal window. The guess “sandwich” was rejected."> | <img src="docs/reveal.png" alt="Dreamcast scores 98 points as a gold Legendary chip, with a study note beside it."> |
+| <img src="docs/prompt.png" alt="The prompt “Name an HTML tag” in a terminal window, next to a pixel-art workbench. The guess “sandwich” was rejected."> | <img src="docs/reveal.png" alt="Dreamcast scores 98 points as a gold Legendary chip plugged into a circuit board, with a study note beside it."> |
 
 ### Rarer answers score more
 
@@ -31,13 +31,13 @@ All four are right answers to "Name a programming language". Points depend on ho
 
 ### Finish the round
 
-<img src="docs/results.png" alt="A finished round: 366 out of 500, with a chip for each of the five answers." width="100%">
+<img src="docs/results.png" alt="A finished round: 366 out of 500. The rabbit sits at five screens, one for each answer, above five chips." width="100%">
 
 ### It works on phones too
 
 | Home | Prompt | Reveal |
 | :---: | :---: | :---: |
-| <img src="docs/phone-home.png" alt="The home screen on a phone" width="250"> | <img src="docs/phone-prompt.png" alt="A Data prompt in a cyan window on a phone" width="250"> | <img src="docs/phone-reveal.png" alt="Altair 8800 scoring 89 points as a purple Rare chip on a phone" width="250"> |
+| <img src="docs/phone-home.png" alt="The home screen on a phone" width="250"> | <img src="docs/phone-prompt.png" alt="A Data prompt on a phone" width="250"> | <img src="docs/phone-reveal.png" alt="Altair 8800 scoring 89 points as a blue Rare chip on a phone" width="250"> |
 
 ## Features
 
@@ -51,15 +51,19 @@ All four are right answers to "Name a programming language". Points depend on ho
 
 ## The look
 
-A hacker's terminal over a neon city, in pixel art. The rarer your answer, the higher the view climbs: rooftops, clouds, satellites, then the moon. All the art is drawn by code in `scene.js`, where pictures are rows of letters and each letter is a color. People who turn on "reduce motion" get a still version.
+A hacker rabbit's rooftop at night, in pixel art. The colors are midnight blue and one bright green, with gold saved for the rarest answers. The rarer your answer, the higher the view climbs: rooftops, clouds, satellites, then the moon.
 
-| Big Idea | Window color |
+<img src="docs/scenes.gif" alt="The five Big Idea scenes: a workbench with code on a screen, tape drives, a maze being solved, an aisle of servers, and a spinning Earth." width="100%">
+
+| Big Idea | Its scene |
 | --- | --- |
-| 1. Creative Development | Pink |
-| 2. Data | Cyan |
-| 3. Algorithms and Programming | Green |
-| 4. Computer Systems and Networks | Orange |
-| 5. Impact of Computing | Periwinkle |
+| 1. Creative Development | A workbench where a program is being typed |
+| 2. Data | A wall of spinning tape drives |
+| 3. Algorithms and Programming | A maze, really solved with a breadth-first search |
+| 4. Computer Systems and Networks | A walk down an aisle of servers |
+| 5. Impact of Computing | The Earth at night, with messages crossing it |
+
+The game itself uses no image files. All the art is drawn by code in `art.js` and `scene.js`. On the results screen, each of the rabbit's five monitors shows how rare one of your answers was. People who turn on "reduce motion" get a still version.
 
 ## Run it yourself
 
@@ -72,7 +76,8 @@ public/        everything the website serves
   index.html   the screens and dialogs
   style.css    colors, type, layout
   prompts.js   the question bank (69 prompts, ~3,500 answers)
-  scene.js     the pixel-art world and the rabbit (looks only)
+  art.js       the pictures: the rabbit, its hideout, the Big Idea scenes (looks only)
+  scene.js     the city behind the game (looks only)
   game.js      matching, scoring, rounds, stats, sound
   og.png       the picture shown when the site is shared
 docs/          the pictures in this README (not part of the website)

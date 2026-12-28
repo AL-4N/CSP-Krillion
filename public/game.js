@@ -330,8 +330,6 @@ function showScreen(name) {
   document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
   $("screen-" + name).classList.add("active");
   sheet.dataset.screen = name;
-  // The window, buttons and timer take the color of the Big Idea being played (see style.css)
-  document.body.dataset.topic = name === "prompt" || name === "reveal" ? round[current].topic : "";
   sheet.dataset.path = `~/rarebit/${mode}/` + (name === "results" ? "results" : `prompt-${current + 1}`);
   Scene.show(name);
   if (sheet.offsetWidth === from.width) {
@@ -374,10 +372,28 @@ function flipChip(chip, points, delay) {
 
 // Fireworks in a rarity's colors: none for common answers, a full show for legendary
 const FIREWORK_COLORS = {
-  "tier-uncommon": ["#39FF88", "#3FD8FF"],
-  "tier-rare": ["#B48CFF", "#FF6FAE", "#F0E8FF"],
-  "tier-legendary": ["#FFB627", "#FF6FAE", "#3FD8FF", "#39FF88", "#FFFFFF"],
+  "tier-uncommon": ["#3CF08A", "#C9FFE0"],
+  "tier-rare": ["#6CCBFF", "#EAF2F0", "#3CF08A"],
+  "tier-legendary": ["#F5B83D", "#FFE7AE", "#FFFFFF", "#3CF08A"],
 };
+
+// The circuit board under a slot of chips. Its wires start at the chips' pins,
+// and carry more light the more the answer was worth.
+const WIRE_COLORS = { "tier-none": "#2C4558", "tier-common": "#93ADBC", "tier-uncommon": "#3CF08A", "tier-rare": "#6CCBFF", "tier-legendary": "#F5B83D" };
+
+function showBoard(canvas) {
+  Art.show(canvas, "board", {
+    options: (scale) => ({
+      chips: [...canvas.parentElement.querySelectorAll(".chip")].map((chip) => ({
+        x: chip.offsetLeft / scale, y: chip.offsetTop / scale, w: chip.offsetWidth / scale, h: chip.offsetHeight / scale,
+      })),
+    }),
+  });
+}
+
+function powerBoard(canvas, points) {
+  Art.update(canvas, { power: points / 100, color: WIRE_COLORS[rarityTier(points).css] });
+}
 
 function celebrate(points) {
   if (points < 40) return;
@@ -540,16 +556,16 @@ function showTitle() {
 function renderTopics() {
   const averages = load("topics", {});
   const list = $("topic-list");
+  list.querySelectorAll("canvas").forEach(Art.hide);
   list.innerHTML = "";
   TOPICS.forEach((topic, i) => {
     const record = averages[topic.key];
     const average = record ? Math.round(record.sum / record.n) : null;
     const li = document.createElement("li");
-    li.dataset.topic = topic.key;
     const button = document.createElement("button");
     button.type = "button";
     button.className = "topic";
-    button.innerHTML = '<span class="topic-number"></span><span class="topic-name"></span>'
+    button.innerHTML = '<span class="topic-art"><canvas></canvas></span><span class="topic-number"></span><span class="topic-name"></span>'
       + '<span class="register register-sm"></span><span class="topic-average"></span>';
     button.querySelector(".topic-number").textContent = i + 1;
     button.querySelector(".topic-name").textContent = topic.name;
@@ -561,6 +577,7 @@ function renderTopics() {
     button.addEventListener("click", () => startPractice(topic.key));
     li.appendChild(button);
     list.appendChild(li);
+    Art.show(button.querySelector("canvas"), topic.key);
   });
 }
 
@@ -712,6 +729,7 @@ function showPrompt() {
   $("form-hint").textContent = `${prompt.answers.length} answers on the list. ${prompt.exact ? "Spelling counts here." : "Typos are fine."}`;
   $("form-hint").classList.remove("hint-wrong");
   showScreen("prompt");
+  Art.show($("prompt-art"), prompt.topic, { scale: window.innerWidth > 900 ? 3 : 2 });
   window.scrollTo(0, 0);
   $("answer-input").focus();
   startTimer();
@@ -886,6 +904,7 @@ function showReveal(r) {
 
   $("btn-next").textContent = current + 1 < round.length ? "Next prompt" : "See results";
   showScreen("reveal");
+  showBoard($("reveal-board"));
   window.scrollTo(0, 0);
   $("btn-next").focus({ preventScroll: true });
 
@@ -897,6 +916,7 @@ function showReveal(r) {
   later(() => {
     tierSound(r.points);
     celebrate(r.points);
+    powerBoard($("reveal-board"), r.points);
     if (r.points >= 75) replay($("reveal-register"), "sheen");
   }, 860);
 }
@@ -1113,6 +1133,10 @@ function showResults() {
   $("next-daily").textContent = mode === "daily" ? nextDailyText() : "";
   stopTimer();
   showScreen("results");
+  showBoard($("results-board"));
+  // Each of the rabbit's five screens shows how rare one answer was
+  const screens = results.map(() => "tier-none");
+  Art.show($("results-art"), "den", { scale: window.innerWidth > 760 ? 3 : 2, options: { kinds: [...screens] } });
   window.scrollTo(0, 0);
 
   $("rank").textContent = challengeOutcome(total) + roundSummary(total);
@@ -1124,6 +1148,9 @@ function showResults() {
     later(() => {
       chip.classList.remove("facedown");
       celebrate(results[i].points);
+      screens[i] = rarityTier(results[i].points).css;
+      Art.update($("results-art"), { kinds: [...screens] });
+      powerBoard($("results-board"), Math.max(...results.slice(0, i + 1).map((r) => r.points)));
     }, 350 + i * 220);
   });
 }
@@ -1292,8 +1319,8 @@ $("btn-how-scoring").addEventListener("click", () => $("dialog-help").showModal(
 $("btn-stats").addEventListener("click", openStats);
 $("btn-sound").addEventListener("click", () => setSound(!soundOn));
 
-// The rabbit bounces as you type
-$("answer-input").addEventListener("input", () => Rabbit.act("hop"));
+// The rabbit types along with you
+$("answer-input").addEventListener("input", () => Rabbit.act("type"));
 
 $("answer-form").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -1309,5 +1336,6 @@ document.querySelectorAll("dialog").forEach((dialog) => {
 
 setSound(soundOn);
 Scene.start();
+Art.show($("help-art"), "den");
 challenge = readChallenge();
 showTitle();
