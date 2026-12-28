@@ -1,8 +1,8 @@
-# CSP-Krillion (working title: rarebit)
+# rarebit
 
 A daily computer science trivia game for AP CSP. Every right answer scores, and the rarer it is, the more it's worth.
 
-Live: https://csp-krillion.alan-ht-wang.workers.dev/
+Live: https://rarebit.alan-ht-wang.workers.dev/
 
 ## How it plays
 
