@@ -1,31 +1,31 @@
 /* ==========================================================
    rarebit styles
-   A hacker's terminal in pixel art: green on black, hard edges, no
-   round corners. JetBrains Mono for words, Jersey 10 for big scores.
+   A hacker's terminal over a neon city, in pixel art: hard edges, no
+   round corners, and a different color for each Big Idea. JetBrains Mono for words, Jersey 10 for big scores.
    --px is the size of one art pixel, set by scene.js to match the scene.
    ========================================================== */
 
 :root {
   color-scheme: dark;
-  --signal: #39FF88;      /* terminal green: outlines, focus, main button */
-  --on-sky: #E6FFF0;      /* text on the scene */
-  --night: #020A07;       /* the ground below the scene */
+  --signal: #39FF88;      /* outlines, focus, main button. Each Big Idea swaps in its own, below */
+  --on-sky: #FFFFFF;      /* text on the scene */
+  --night: #0A0618;       /* the ground below the scene */
   --pin: #C98F1D;         /* gold contacts */
   --gold: #FFB627;
-  --sheet: #06140D;       /* terminal window */
-  --inset: #0A2116;       /* cards inside the window */
-  --ink: #DFFFEC;         /* text */
-  --ink-soft: #86BD9F;    /* secondary text */
-  --dark-ink: #03130B;    /* text on bright colors */
-  --wire: #1F6B45;        /* lines */
-  --cell-off: #12362A;    /* empty cells */
+  --sheet: #0F0A26;       /* terminal window */
+  --inset: #1B1340;       /* cards inside the window */
+  --ink: #F3F0FF;         /* text */
+  --ink-soft: #ADA3D8;    /* secondary text */
+  --dark-ink: #0A0618;    /* text on bright colors */
+  --wire: #54459A;        /* lines */
+  --cell-off: #2C2259;    /* empty cells */
 
-  --common: #7E9C8C;
+  --common: #9A94BC;
   --uncommon: #1FD679;
   --rare: #A98BFF;
   --legendary: #FFB627;
-  --none: #48604F;
-  --hurry: #FF6B6B;
+  --none: #5A5380;
+  --hurry: #FF5757;
 
   --font: "JetBrains Mono", ui-monospace, Menlo, monospace;
   --pixel: "Jersey 10", "JetBrains Mono", monospace;
@@ -33,6 +33,13 @@
   --wide: 112%;
   --narrow: 62%;
 }
+
+/* One color for each Big Idea. game.js puts the topic on the body or the row. */
+[data-topic="create"]     { --signal: #FF6FAE; }
+[data-topic="data"]       { --signal: #3FD8FF; }
+[data-topic="algorithms"] { --signal: #39FF88; }
+[data-topic="systems"]    { --signal: #FF9D4D; }
+[data-topic="impact"]     { --signal: #8AA4FF; }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -75,9 +82,8 @@ button { font: inherit; color: inherit; }
 
 .wordmark { display: block; }
 .logo { display: block; height: 33px; width: auto; }
-.logo-edge { fill: #0C6B40; }
-.logo-top { fill: #F2FFF7; }
-.logo-bottom { fill: var(--signal); }
+.logo-edge { fill: #3B1F7D; }
+.logo-top { fill: #fff; }
 /* the home screen has the big logo instead */
 .topbar:has(~ .stage [data-screen="title"]) .wordmark { visibility: hidden; }
 
@@ -89,7 +95,7 @@ button { font: inherit; color: inherit; }
   display: grid;
   place-items: center;
   border: 0;
-  background: rgba(2, 10, 7, 0.9);
+  background: rgba(10, 6, 24, 0.88);
   color: var(--on-sky);
   cursor: pointer;
 }
@@ -116,7 +122,7 @@ button { font: inherit; color: inherit; }
     0 calc(var(--px) * -1) 0 var(--signal), 0 var(--px) 0 var(--signal),
     var(--px) 0 0 var(--signal), calc(var(--px) * -1) 0 0 var(--signal),
     0 calc(var(--px) * 3) 0 rgba(0, 0, 0, 0.55),
-    0 0 60px rgba(57, 255, 136, 0.18);
+    0 0 60px color-mix(in srgb, var(--signal) 22%, transparent);
 }
 /* The window's title bar shows where you are, like a folder path */
 .topics, .sheet:not([data-screen="title"]) { position: relative; }
@@ -188,7 +194,7 @@ button { font: inherit; color: inherit; }
   font-size: 0.85rem;
 }
 .site-footer p { margin: 0; }
-.stage:not(:has([data-screen="title"])) ~ .site-footer { padding: 10px 14px; background: rgba(2, 10, 7, 0.88); }
+.stage:not(:has([data-screen="title"])) ~ .site-footer { padding: 10px 14px; background: rgba(10, 6, 24, 0.88); }
 .site-footer .link-btn { color: #fff; }
 .link-btn {
   border: 0;
@@ -215,7 +221,7 @@ button { font: inherit; color: inherit; }
   font-size: 1rem;
   cursor: pointer;
   --face: var(--sheet);
-  --shade: #0F3D28;
+  --shade: color-mix(in srgb, var(--signal) 28%, var(--sheet));
   background: var(--face);
   color: var(--signal);
   box-shadow:
@@ -223,10 +229,10 @@ button { font: inherit; color: inherit; }
     var(--px) 0 0 var(--signal), calc(var(--px) * -1) 0 0 var(--signal),
     inset 0 calc(var(--px) * -1) 0 var(--shade);
 }
-.btn:hover { --face: var(--signal); --shade: #17A95B; color: var(--dark-ink); }
+.btn:hover { --face: var(--signal); --shade: color-mix(in srgb, var(--signal) 64%, #1A0B3A); color: var(--dark-ink); }
 .btn:active { transform: translateY(var(--px)); --shade: var(--face); }
-.btn-primary { --face: var(--signal); --shade: #17A95B; color: var(--dark-ink); }
-.btn-primary:hover { --face: #A6FFCB; --shade: #39D782; }
+.btn-primary { --face: var(--signal); --shade: color-mix(in srgb, var(--signal) 64%, #1A0B3A); color: var(--dark-ink); }
+.btn-primary:hover { --face: color-mix(in srgb, var(--signal) 50%, #fff); --shade: var(--signal); }
 .btn:disabled { opacity: 0.4; cursor: default; }
 
 /* ---------- Bit register (the signature) ---------- */
@@ -259,7 +265,7 @@ button { font: inherit; color: inherit; }
   padding: 4vh 0 230px;      /* room for the city */
 }
 .hero-copy .logo { width: min(100%, 500px); height: auto; margin-bottom: 30px; }
-.hero-copy { color: var(--on-sky); text-shadow: 0 0 18px rgba(2, 10, 7, 0.95), 0 2px 0 rgba(2, 10, 7, 0.9); }
+.hero-copy { color: var(--on-sky); text-shadow: 0 0 16px rgba(18, 8, 46, 0.9), 0 2px 0 rgba(18, 8, 46, 0.85); }
 .hero-copy .btn { text-shadow: none; }
 .hero {
   font-size: clamp(1.75rem, 3.6vw, 2.5rem);
@@ -273,7 +279,7 @@ button { font: inherit; color: inherit; }
 
 /* The two example chips hang at the height their points would reach */
 .showcase { position: relative; container-type: inline-size; margin: 0; color: var(--on-sky); height: 100%; min-height: 400px; }
-.showcase figcaption { position: absolute; left: 4%; bottom: calc(33cqi + 18px); width: 46%; font-size: 1rem; line-height: 1.3; text-shadow: 0 0 18px rgba(2, 10, 7, 0.95), 0 2px 0 rgba(2, 10, 7, 0.9); }
+.showcase figcaption { position: absolute; left: 4%; bottom: calc(33cqi + 18px); width: 46%; font-size: 1rem; line-height: 1.3; text-shadow: 0 0 16px rgba(18, 8, 46, 0.9), 0 2px 0 rgba(18, 8, 46, 0.85); }
 .showcase .chip { position: absolute; animation: bob 3.2s steps(4) infinite alternate; }
 .showcase .chip.tier-legendary { right: 0; top: 0; width: 47%; }
 .showcase .chip.tier-common { left: 4%; bottom: 0; width: 33%; animation-delay: -1.4s; }
@@ -286,9 +292,9 @@ button { font: inherit; color: inherit; }
     4cqw 0, calc(100% - 4cqw) 0, calc(100% - 4cqw) 4cqw, 100% 4cqw,
     100% calc(100% - 4cqw), calc(100% - 4cqw) calc(100% - 4cqw), calc(100% - 4cqw) 100%, 4cqw 100%,
     4cqw calc(100% - 4cqw), 0 calc(100% - 4cqw), 0 4cqw, 4cqw 4cqw);
-  --face: #223B2F;
-  --light: #4E7462;
-  --dark: #12231B;
+  --face: #3D3763;
+  --light: #756CA6;
+  --dark: #221D40;
   width: 100%;
   aspect-ratio: 1;
   container-type: inline-size;
@@ -317,7 +323,7 @@ button { font: inherit; color: inherit; }
   position: absolute;
   inset: 6cqw;
   clip-path: var(--cut);
-  background: #010503;
+  background: #06030F;
 }
 .chip-body::before {
   content: "";
@@ -336,7 +342,7 @@ button { font: inherit; color: inherit; }
 .chip-name { bottom: 16cqw; font-size: var(--name-size, 10cqw); line-height: 1; overflow-wrap: anywhere; }
 
 /* colors, plainest to rarest */
-.chip.tier-none { --face: #1A2A22; --light: #34493E; --dark: #0D1712; }
+.chip.tier-none { --face: #241E42; --light: #453D70; --dark: #130F28; }
 .chip.tier-uncommon { --face: #0C7F48; --light: #39E68A; --dark: #064A2A; }
 .chip.tier-rare {
   --face: #5A33C9; --light: #A98BFF; --dark: #331790;
@@ -344,7 +350,7 @@ button { font: inherit; color: inherit; }
 }
 .chip.tier-legendary { --face: #FFB627; --light: #FFE9B0; --dark: #C9780F; color: var(--dark-ink); }
 .chip.tier-legendary .chip-front .chip-body::before {
-  --finish: linear-gradient(135deg, transparent 38%, #FFD98A 38% 43%, #F2FFF7 43% 49%, #A6FFCB 49% 54%, #FFD98A 54% 58%, transparent 58%);
+  --finish: linear-gradient(135deg, transparent 38%, #FFD98A 38% 43%, #FFFFFF 43% 47%, #FFB3D3 47% 51%, #A5EDFF 51% 54%, #FFD98A 54% 58%, transparent 58%);
   background-size: 300% 300%, auto;
   animation: shimmer 3.4s steps(26) infinite;
 }
@@ -358,9 +364,9 @@ button { font: inherit; color: inherit; }
 /* the slot the chips plug into */
 .reveal-side > #reveal-chip, .tiles {
   background:
-    repeating-linear-gradient(90deg, rgba(57, 255, 136, 0.1) 0 2px, transparent 2px 16px),
-    repeating-linear-gradient(rgba(57, 255, 136, 0.1) 0 2px, transparent 2px 16px),
-    #020A07;
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--signal) 12%, transparent) 0 2px, transparent 2px 16px),
+    repeating-linear-gradient(color-mix(in srgb, var(--signal) 12%, transparent) 0 2px, transparent 2px 16px),
+    #07041A;
   box-shadow: inset 0 0 0 2px var(--wire);
 }
 
@@ -410,11 +416,12 @@ button { font: inherit; color: inherit; }
   fill: none;
   stroke-width: 8;
 }
-.timer-ring rect { stroke: #0C3B26; }
+.timer-ring rect { stroke: color-mix(in srgb, var(--signal) 24%, var(--sheet)); }
 .timer-ring #timer-ring { stroke: var(--signal); stroke-dasharray: 100; }
 .sheet:not(.timing) .timer-ring { display: none; }
 .sheet.hurry .timer-ring #timer-ring { stroke: var(--hurry); }
-.sheet.hurry::before { background: var(--hurry); }
+.sheet.hurry::before { background: var(--hurry); animation: alarm 1s steps(1) infinite; }
+@keyframes alarm { 50% { background: #fff; } }
 
 .prompt-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 26px; }
 
@@ -459,14 +466,14 @@ button { font: inherit; color: inherit; }
   font-size: 1.45rem;
   font-weight: 600;
   color: var(--ink);
-  background: #020A07;
+  background: #07041A;
   border: 2px solid var(--wire);
     padding: 12px 16px;
 padding-left: 46px;
   caret-color: var(--signal);
   caret-shape: block;
 }
-.answer-input::placeholder { color: #5E8F75; font-weight: 450; }
+.answer-input::placeholder { color: #857BB5; font-weight: 450; }
 .answer-input:focus { outline: none; border-color: var(--signal); box-shadow: inset 0 0 0 2px var(--signal); }
 
 /* ---------- Reveal ---------- */
@@ -531,7 +538,7 @@ padding-left: 46px;
 @keyframes light-up {
   to { --body: var(--tier-color); }
 }
-@property --body { syntax: "<color>"; inherits: true; initial-value: #12362A; }
+@property --body { syntax: "<color>"; inherits: true; initial-value: #2C2259; }
 
 .person.you::before, .person.you::after { box-shadow: 0 0 0 1.5px var(--ink); }
 .person.same.you {
@@ -666,7 +673,7 @@ summary { cursor: pointer; scroll-margin-bottom: 110px; }  /* stay clear of the 
   background: var(--sheet);
   color: var(--ink);
 }
-.panel::backdrop { background: rgba(1, 6, 4, 0.8); }
+.panel::backdrop { background: rgba(7, 4, 20, 0.8); }
 .panel h2 {
   margin: 0 0 16px;
   font-size: 1.6rem;
@@ -782,9 +789,9 @@ summary { cursor: pointer; scroll-margin-bottom: 110px; }  /* stay clear of the 
 /* Round progress: the current square breathes, a finished one pops */
 .round-track li.now { animation: now-pulse 1.8s ease-in-out infinite; }
 @keyframes now-pulse {
-  0%   { box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 0 rgba(57, 255, 136, 0.35); }
-  70%  { box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 7px rgba(57, 255, 136, 0); }
-  100% { box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 0 rgba(57, 255, 136, 0); }
+  0%   { box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 0 color-mix(in srgb, var(--signal) 35%, transparent); }
+  70%  { box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 7px transparent; }
+  100% { box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 0 transparent; }
 }
 .round-track li.just-done { animation: pop-in 0.5s var(--ease-spring) both; }
 @keyframes pop-in { from { transform: scale(0.3); opacity: 0; } }
@@ -837,7 +844,7 @@ summary { cursor: pointer; scroll-margin-bottom: 110px; }  /* stay clear of the 
 /* Copy button confirms with a check */
 .btn-icon { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .btn .check { display: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.btn.copied { --face: #A6FFCB; --shade: #39D782; color: var(--dark-ink); }
+.btn.copied { --face: color-mix(in srgb, var(--signal) 50%, #fff); --shade: var(--signal); color: var(--dark-ink); }
 .btn.copied .check { display: inline-block; }
 .btn.copied .check path { stroke-dasharray: 24; animation: draw 0.4s var(--ease-out) both; }
 @keyframes draw { from { stroke-dashoffset: 24; } }
@@ -848,8 +855,8 @@ dialog[open]::backdrop { animation: fade 0.3s ease; }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(12px) scale(0.97); } }
 
 /* Lock-in: a short confirmation before the reveal */
-.btn.locked { --face: #A6FFCB; --shade: #39D782; color: var(--dark-ink); }
-.btn.expired { --face: #FF6B6B; --shade: #B93A3A; color: var(--dark-ink); }
+.btn.locked { --face: color-mix(in srgb, var(--signal) 50%, #fff); --shade: var(--signal); color: var(--dark-ink); }
+.btn.expired { --face: var(--hurry); --shade: #B93A3A; color: var(--dark-ink); }
 .btn.locked .check { display: inline-block; }
 .btn.locked .check path { stroke-dasharray: 24; animation: draw 0.35s var(--ease-out) both; }
 .answer-form.locked .answer-input {

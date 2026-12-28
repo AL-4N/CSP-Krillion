@@ -1,8 +1,8 @@
 /*
   rarebit: scene.js (looks only, no game rules)
 
-  Draws the pixel-art world behind the game: a city built out of computers, in
-  terminal green, with code raining from the sky. The rarer an answer, the
+  Draws the pixel-art world behind the game: a neon city built out of computers,
+  at dusk, with code raining from the sky. The rarer an answer, the
   higher the view climbs: rooftops, clouds, satellites, then the moon.
 
   Everything is drawn small and scaled up without smoothing, so one "pixel" here
@@ -17,14 +17,14 @@ function reduceMotion() {
 }
 
 // ---------- Pictures ----------
-const RABBIT_COLORS = { W: "#F2FFF7", S: "#86C9A4", P: "#39FF88", K: "#04120B" };
+const RABBIT_COLORS = { W: "#FFFFFF", S: "#B4A7E3", E: "#FF7DB5", P: "#39FF88", K: "#0A0618" };
 
 const RABBIT_SIT = [
   "..........WS..WW....",
-  "..........WPS.WPW...",
-  "..........WPS.WPW...",
-  "..........WPS.WPW...",
-  "..........WPSWWPW...",
+  "..........WES.WEW...",
+  "..........WES.WEW...",
+  "..........WES.WEW...",
+  "..........WESWWEW...",
   "...........WWWWW....",
   "..........WWWWWWW...",
   ".........WWWWWWWWW..",
@@ -44,10 +44,10 @@ const RABBIT_SIT = [
 
 const RABBIT_JUMP = [
   "....WWWW................",
-  "...WPPPWWW..............",
-  ".....SSPPPWWW...........",
-  "....WWWWSSPPWWWW........",
-  "...WPPPPWWWWWWWWWW......",
+  "...WEEEWWW..............",
+  ".....SSEEEWWW...........",
+  "....WWWWSSEEWWWW........",
+  "...WEEEEWWWWWWWWWW......",
   "....SSSSWWWKKKKKKKK.....",
   ".........WWWWKPKWKPK....",
   "...WWWWWWWWWWWWWWWW.....",
@@ -60,7 +60,7 @@ const RABBIT_JUMP = [
   "WWS.....................",
 ];
 
-const SATELLITE_COLORS = { B: "#12804C", L: "#39FF88", G: "#D6FFE6", D: "#5FA57F", Y: "#FFB627" };
+const SATELLITE_COLORS = { B: "#2F55D4", L: "#6FC3FF", G: "#F4F1FF", D: "#A79FD8", Y: "#FFB627" };
 const SATELLITE = [
   "..........D..........",
   ".........DGD.........",
@@ -112,12 +112,13 @@ const PICTURES = {
 const Scene = (() => {
   const CLIMB = 470;          // how far the view travels between 0 and 100 points
   const FRAME_MS = 1000 / 24;
-  const LIGHTS = ["#39FF88", "#39FF88", "#39FF88", "#D6FFE6", "#FFB627", "#FF5C5C"];
+  const NEON = ["#3FD8FF", "#FF6FAE", "#39FF88", "#B48CFF", "#FFB627", "#7C9DFF"];   // rooftops
+  const LIGHTS = ["#39FF88", "#3FD8FF", "#FF6FAE", "#FFFFFF", "#FFB627", "#FF5C5C"];
 
   // Sky colors, by height above the ground
   const SKY = [
-    [0, "#14724A"], [38, "#0E5538"], [84, "#093C28"], [136, "#06281B"],
-    [210, "#041A12"], [340, "#03110C"], [520, "#020A07"], [760, "#010503"],
+    [0, "#FF8A5C"], [26, "#F2527F"], [54, "#A8358F"], [92, "#5E2690"], [140, "#321C70"],
+    [210, "#1C134E"], [340, "#110D35"], [520, "#0A0822"], [760, "#050413"],
   ];
   // Ordered dithering: mixes two colors in a checkered pattern
   const DITHER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (n + 0.5) / 16);
@@ -129,7 +130,12 @@ const Scene = (() => {
     "... .#. ### .#. ...", ".#. #.# ### #.# #.#", "### #.. ##. #.. #..", "### ..# .#. .#. .#.",
     "##. #.# ##. #.# ##.", ".## #.. #.. #.. .##", "... .#. ... .#. #..", "#.# ### #.# ### #.#",
   ].map((g) => g.split(" "));
-  const RAIN_COLORS = ["#D6FFE6", "#2FD07A", "#1B8A50", "#11603A", "#0B4229"];   // front of the drop to its tail
+  // Each drop is one of these, from its front to its tail
+  const RAIN_COLORS = [
+    ["#E4FFF0", "#39FF88", "#22B372", "#23706F", "#2A4A6B"],
+    ["#E0F8FF", "#3FD8FF", "#2C93C9", "#2F62A0", "#2F3F7E"],
+    ["#FFE6F1", "#FF6FAE", "#C04A9A", "#7F3A8C", "#532F78"],
+  ];
   const LINE = 7;             // space between letters in a drop
 
   const canvas = document.getElementById("scene");
@@ -200,10 +206,10 @@ const Scene = (() => {
           const light = 0.75 - (dx + dy) * 0.42 - d * d * 0.2 + (dot - 0.5) * 0.28;
           let shade = light > 0.72 ? 0 : light > 0.36 ? 1 : 2;
           if (craters.some(([cx, cy, cr]) => Math.hypot(dx - cx, dy - cy) < cr)) shade = Math.min(3, shade + 1);
-          g.fillStyle = ["#E6FFF0", "#9BF7C2", "#4CCB89", "#23855A"][shade];
+          g.fillStyle = ["#FFF6EA", "#FFD2BE", "#F794AE", "#B05FA6"][shade];
           g.fillRect(x, y, 1, 1);
         } else if (d < 1.5 && dot > 0.55 + (d - 1) * 0.9) {
-          g.fillStyle = "rgba(57, 255, 136, 0.22)";
+          g.fillStyle = "rgba(255, 158, 190, 0.26)";
           g.fillRect(x, y, 1, 1);
         }
       }
@@ -231,18 +237,17 @@ const Scene = (() => {
       const rows = Math.min(tall / 2, Math.round(top / 2));
       for (let row = 0; row < rows; row++) {
         const fromTop = rows - 1 - row;
-        g.fillStyle = row === 0 ? "#0B3D29" : fromTop < Math.max(1, rows * 0.4) ? "#2E9A66" : fromTop < rows * 0.75 ? "#1C6E48" : "#125238";
+        g.fillStyle = row === 0 ? "#3E2380" : fromTop < Math.max(1, rows * 0.4) ? "#FF9CC2" : fromTop < rows * 0.75 ? "#C464BC" : "#7E44AC";
         g.fillRect(x, tall - 2 - row * 2, 2, 2);
       }
     }
     return c;
   }
 
-  // One strip of letters for each brightness
+  // One strip of letters for each color and brightness
   function makeLetters() {
-    return RAIN_COLORS.map((color) => picture(
-      [0, 1, 2, 3, 4].map((row) => GLYPHS.map((g) => g[row]).join("")), { "#": color }
-    ));
+    const strip = [0, 1, 2, 3, 4].map((row) => GLYPHS.map((g) => g[row]).join(""));
+    return RAIN_COLORS.map((shades) => shades.map((color) => picture(strip, { "#": color })));
   }
 
   function drawRain(now) {
@@ -256,7 +261,7 @@ const Scene = (() => {
         const faint = screen === "title" && (size === 3 || drop.x < W * 0.53);
         const shade = Math.max(faint ? 3 : 0, i === 0 ? 0 : 1 + Math.floor(i / drop.long * 4));
         const letter = (drop.x * 7 + row * 13 + (row % 4 === 0 ? Math.floor(now / 500) : 0)) % GLYPHS.length;
-        ctx.drawImage(letters[shade], letter * 3, 0, 3, 5, drop.x, y, 3, 5);
+        ctx.drawImage(letters[drop.hue][shade], letter * 3, 0, 3, 5, drop.x, y, 3, 5);
       }
     }
   }
@@ -268,13 +273,15 @@ const Scene = (() => {
     for (let x = -4; x < W;) {
       const w = 9 + Math.floor(random() * 15);
       const h = 34 + Math.floor(random() * 46);
-      f.fillStyle = "#0B3B28";
+      f.fillStyle = "#45207C";
       f.fillRect(x, 110 - h, w, h);
-      f.fillStyle = "#146043";
+      f.fillStyle = "#7A3AAE";
       f.fillRect(x, 110 - h, w, 1);
       if (random() < 0.35) f.fillRect(x + Math.floor(w / 2), 110 - h - 9, 1, 9);
-      f.fillStyle = "#2BB571";
-      for (let i = 0; i < 5; i++) if (random() < 0.7) f.fillRect(x + 2 + Math.floor(random() * (w - 4)), 110 - h + 4 + Math.floor(random() * (h - 8)), 1, 1);
+      for (let i = 0; i < 5; i++) {
+        f.fillStyle = ["#FFC36B", "#FF8FC0", "#6FDCFF"][i % 3];
+        if (random() < 0.7) f.fillRect(x + 2 + Math.floor(random() * (w - 4)), 110 - h + 4 + Math.floor(random() * (h - 8)), 1, 1);
+      }
       x += w + Math.floor(random() * 3);
     }
 
@@ -287,45 +294,45 @@ const Scene = (() => {
       const w = kind === "monitor" ? 32 : kind === "chip" ? 28 : 20 + Math.floor(random() * 8);
       const h = kind === "monitor" ? 40 + Math.floor(random() * 8) : kind === "chip" ? 22 + Math.floor(random() * 8) : 26 + Math.floor(random() * 30);
       const top = 100 - h;
-      n.fillStyle = "#04130D";
+      n.fillStyle = "#120C2E";
       n.fillRect(x, top, w, h);
-      n.fillStyle = "#1FA463";
+      n.fillStyle = NEON[i % NEON.length];
       n.fillRect(x, top, w, 1);
       n.fillRect(x, top, 1, h);
-      n.fillStyle = "#020A07";
+      n.fillStyle = "#080518";
       n.fillRect(x + w - 2, top + 1, 2, h);
 
       if (kind === "monitor") {
-        n.fillStyle = "#010604";
+        n.fillStyle = "#05030F";
         n.fillRect(x + 3, top + 4, w - 7, 21);
-        const code = ["#39FF88", "#39FF88", "#D6FFE6", "#FFB627"];
+        const code = ["#39FF88", "#FF6FAE", "#3FD8FF", "#FFB627"];
         for (let line = 0; line < 6; line++) {
           const indent = [0, 2, 4, 4, 2, 0][line];
           n.fillStyle = code[Math.floor(random() * 4)];
           n.fillRect(x + 5 + indent, top + 6 + line * 3, 4 + Math.floor(random() * 6), 1);
-          n.fillStyle = "#1B8A50";
+          n.fillStyle = "#8574C9";
           n.fillRect(x + 17 + indent, top + 6 + line * 3, 2 + Math.floor(random() * 4), 1);
         }
-        lights.push({ x: x + 5, y: h - 24, w: 2, color: "#D6FFE6", rate: 500, off: 0 });
+        lights.push({ x: x + 5, y: h - 24, w: 2, color: "#FFFFFF", rate: 500, off: 0 });
       } else if (kind === "chip") {
         n.fillStyle = "#C98F1D";
         for (let p = x + 3; p < x + w - 3; p += 4) n.fillRect(p, top - 3, 2, 3);
-        n.fillStyle = "#0B3B28";
+        n.fillStyle = "#2C5BD0";
         n.fillRect(x + 6, top + 6, w - 13, 9);
       } else {
         for (let y = top + 4; y < 96; y += 5) {
-          n.fillStyle = "#020A07";
+          n.fillStyle = "#080518";
           n.fillRect(x + 3, y, w - 7, 3);
           for (let k = x + 4; k < x + w - 6; k += 3) {
             if (random() < 0.42) lights.push({ x: k, y: 100 - y - 2, w: 1, color: LIGHTS[Math.floor(random() * LIGHTS.length)], rate: 400 + random() * 2600, off: random() * 3000 });
           }
         }
         if (kind === "dish") {
-          n.fillStyle = "#7FD8A6";
+          n.fillStyle = "#D9D0FF";
           n.fillRect(x + 9, top - 5, 2, 5);
           // a bowl tipped up and to the right, with a red light at its focus
           [[4, 13, 2], [4, 12, 3], [4, 11, 5], [5, 10, 6], [6, 9, 6], [7, 8, 6], [8, 7, 6], [9, 6, 4]].forEach(([dx, dy, len]) => n.fillRect(x + dx, top - dy, len, 1));
-          n.fillStyle = "#1FA463";
+          n.fillStyle = "#8574C9";
           n.fillRect(x + 10, top - 12, 1, 1);
           n.fillRect(x + 11, top - 13, 1, 1);
           n.fillStyle = "#FF5C5C";
@@ -343,10 +350,10 @@ const Scene = (() => {
     const random = randomFrom(9);
     const [c, g] = blank(64 * size, 64 * size);
     g.scale(size, size);
-    g.fillStyle = "#020A07";
+    g.fillStyle = "#0A0618";
     g.fillRect(0, 0, 64, 64);
     for (let i = 0; i < 46; i++) {
-      g.fillStyle = ["#06180F", "#06180F", "#010503", "#0A2A1B"][Math.floor(random() * 4)];
+      g.fillStyle = ["#150D2E", "#150D2E", "#06030F", "#251748"][Math.floor(random() * 4)];
       g.fillRect(Math.floor(random() * 60), Math.floor(random() * 62), 1 + Math.floor(random() * 4), 1 + Math.floor(random() * 2));
     }
     document.documentElement.style.setProperty("--soil", `url(${c.toDataURL()})`);
@@ -380,11 +387,11 @@ const Scene = (() => {
       if (random() > 0.5) continue;
       const long = 6 + Math.floor(random() * 14);
       const loop = Math.ceil(H / LINE) + long + Math.floor(random() * 20);
-      rain.push({ x, long, loop, speed: 4 + random() * 8, off: random() * loop });
+      rain.push({ x, long, loop, speed: 4 + random() * 8, off: random() * loop, hue: [0, 1, 0, 2][rain.length % 4] });
     }
     stars = Array.from({ length: Math.round(W * 0.25) }, () => ({
       x: Math.floor(random() * W), up: 130 + Math.floor(random() * (H + CLIMB * 0.5)),
-      big: random() < 0.14, off: random() * 6000,
+      big: random() < 0.14, off: random() * 6000, color: ["#3FD8FF", "#FF8FC0", "#FFC36B"][Math.floor(random() * 3)],
     }));
     if (widthChanged) {
       [far, near] = makeCity();
@@ -393,7 +400,7 @@ const Scene = (() => {
       const bank = 4 + Math.round(W / 36);
       clouds = Array.from({ length: bank + 2 }, (_, i) => ({
         image: makeCloud(random), x: random() * (W + 80), speed: 0.8 + random() * 1.6,
-        up: i < 2 ? 64 + i * 16 : 250 + (i - 2) * (170 / bank),
+        up: i < 2 ? 64 + i * 16 : Math.max(250, H + 14) + (i - 2) * (170 / bank),
       }));
       satellites = [0, 1, 2].map((i) => ({ x: random() * W, up: 455 + i * 62, speed: 5 + i * 2 }));
       rabbit = { roof: Math.max(0, roofs.length - 2), from: Math.max(0, roofs.length - 2), startedAt: -9999, step: -1 };
@@ -414,10 +421,10 @@ const Scene = (() => {
       const y = Math.round(H - s.up + starShift);
       if (y < 0 || y >= H) continue;
       const bright = (now + s.off) % 6000 > 700;
-      ctx.fillStyle = bright ? "#D6FFE6" : "#1B8A50";
+      ctx.fillStyle = bright ? "#FFFFFF" : "#7A6BC4";
       ctx.fillRect(s.x, y, 1, 1);
       if (s.big && bright) {
-        ctx.fillStyle = "#2FD07A";
+        ctx.fillStyle = s.color;
         ctx.fillRect(s.x - 1, y, 1, 1);
         ctx.fillRect(s.x + 1, y, 1, 1);
         ctx.fillRect(s.x, y - 1, 1, 1);
@@ -442,7 +449,10 @@ const Scene = (() => {
     for (const c of clouds) {
       if (screen === "title" && c.up > 130) continue;     // keep the sky behind the headline clear
       const x = ((c.x + now / 1000 * c.speed) % (W + 80)) - 76;
+      // On a wide home screen, clouds fade out before they pass behind the words
+      if (screen === "title" && size === 4) ctx.globalAlpha = Math.max(0, Math.min(1, (x - W * 0.5) / 16));
       ctx.drawImage(c.image, Math.round(x), Math.round(H - c.up + climbed));
+      ctx.globalAlpha = 1;
     }
 
     ctx.drawImage(far, 0, Math.round(H - 104 + climbed * 0.8));
@@ -455,11 +465,11 @@ const Scene = (() => {
           ctx.fillRect(l.x, base - l.y, l.w, 1);
         }
       }
-      ctx.fillStyle = "#020A07";
+      ctx.fillStyle = "#0A0618";
       ctx.fillRect(0, base, W, H);
-      ctx.fillStyle = "#39FF88";
+      ctx.fillStyle = "#3FD8FF";
       ctx.fillRect(0, base, W, 1);
-      ctx.fillStyle = "#12804C";
+      ctx.fillStyle = "#7A3AAE";
       for (let x = 0; x < W; x += 3) ctx.fillRect(x, base + 1, 1 + (x * 7) % 3, 1);
       if (screen === "title") drawRoofRabbit(now, base);
     }

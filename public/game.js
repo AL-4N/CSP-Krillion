@@ -330,6 +330,8 @@ function showScreen(name) {
   document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
   $("screen-" + name).classList.add("active");
   sheet.dataset.screen = name;
+  // The window, buttons and timer take the color of the Big Idea being played (see style.css)
+  document.body.dataset.topic = name === "prompt" || name === "reveal" ? round[current].topic : "";
   sheet.dataset.path = `~/rarebit/${mode}/` + (name === "results" ? "results" : `prompt-${current + 1}`);
   Scene.show(name);
   if (sheet.offsetWidth === from.width) {
@@ -372,9 +374,9 @@ function flipChip(chip, points, delay) {
 
 // Fireworks in a rarity's colors: none for common answers, a full show for legendary
 const FIREWORK_COLORS = {
-  "tier-uncommon": ["#39FF88", "#D6FFE6"],
-  "tier-rare": ["#B79BFF", "#F0E8FF"],
-  "tier-legendary": ["#FFB627", "#FFE9B0", "#39FF88", "#F2FFF7"],
+  "tier-uncommon": ["#39FF88", "#3FD8FF"],
+  "tier-rare": ["#B48CFF", "#FF6FAE", "#F0E8FF"],
+  "tier-legendary": ["#FFB627", "#FF6FAE", "#3FD8FF", "#39FF88", "#FFFFFF"],
 };
 
 function celebrate(points) {
@@ -543,6 +545,7 @@ function renderTopics() {
     const record = averages[topic.key];
     const average = record ? Math.round(record.sum / record.n) : null;
     const li = document.createElement("li");
+    li.dataset.topic = topic.key;
     const button = document.createElement("button");
     button.type = "button";
     button.className = "topic";
@@ -706,7 +709,7 @@ function showPrompt() {
   $("tried").innerHTML = "";
   $("answer-input").value = "";
   $("answer-input").classList.remove("shake");
-  $("form-hint").textContent = `${prompt.answers.length} answers on the list. Typos are fine.`;
+  $("form-hint").textContent = `${prompt.answers.length} answers on the list. ${prompt.exact ? "Spelling counts here." : "Typos are fine."}`;
   $("form-hint").classList.remove("hint-wrong");
   showScreen("prompt");
   window.scrollTo(0, 0);

@@ -1,23 +1,69 @@
+<div align="center">
+
+<a href="https://rarebit.alan-ht-wang.workers.dev/"><img src="docs/home.png" alt="rarebit's home screen: a pixel-art neon city built out of computers, with a pink moon and a white rabbit in sunglasses. Python scores 14 points and Haskell scores 97." width="100%"></a>
+
 # rarebit
 
-A daily computer science trivia game for AP CSP. Every right answer scores, and the rarer it is, the more it's worth.
+**A daily computer science trivia game for AP CSP.**<br>
+Every right answer scores. The fewer people who say it, the more it's worth.
 
-Live: https://rarebit.alan-ht-wang.workers.dev/
+### [▶ Play it now](https://rarebit.alan-ht-wang.workers.dev/)
+
+</div>
+
+## See it in action
+
+<img src="docs/gameplay.gif" alt="A round being played: a wrong answer bounces back, a rare answer flips over a gold chip, and the view climbs from the city to the moon." width="100%">
 
 ## How it plays
 
-- **Daily round:** 5 prompts, one from each AP CSP Big Idea, 20 seconds each, the same for everyone that day. One try per day, and refreshing picks up where you left off.
+Five prompts a day, one from each AP CSP Big Idea, 20 seconds each. The window changes color with the Big Idea.
+
+| Answer the prompt | See how rare it was |
+| :---: | :---: |
+| <img src="docs/prompt.png" alt="The prompt “Name an HTML tag” in a pink terminal window. The guess “sandwich” was rejected."> | <img src="docs/reveal.png" alt="Dreamcast scores 98 points as a gold Legendary chip, with a study note beside it."> |
+
+### Rarer answers score more
+
+<img src="docs/chips.png" alt="Four computer chips for the same question: Python, Common, 14 points. C, Uncommon, 69. Rust, Rare, 89. Haskell, Legendary, 97." width="100%">
+
+All four are right answers to "Name a programming language". Points depend on how many players we *estimate* would say it.
+
+### Finish the round
+
+<img src="docs/results.png" alt="A finished round: 366 out of 500, with a chip for each of the five answers." width="100%">
+
+### It works on phones too
+
+| Home | Prompt | Reveal |
+| :---: | :---: | :---: |
+| <img src="docs/phone-home.png" alt="The home screen on a phone" width="250"> | <img src="docs/phone-prompt.png" alt="A Data prompt in a cyan window on a phone" width="250"> | <img src="docs/phone-reveal.png" alt="Altair 8800 scoring 89 points as a purple Rare chip on a phone" width="250"> |
+
+## Features
+
+- **Daily round:** the same five prompts for everyone that day. One try per day, and refreshing picks up where you left off.
 - **Practice:** a mix of all five Big Ideas, or five prompts from just one. It counts toward your Big Idea averages, not your streak.
 - **Study notes:** every answer comes with a short fact from the course and the full answer list, grouped by rarity.
 - **Challenge links:** after a practice round, copy a link that gives a friend the same five prompts and your score to beat.
-- **Scoring:** points depend on how many players we estimate would give that answer (`pointsFor` in `game.js`). Python ≈ 14, Haskell ≈ 97.
 - **Wrong answers bounce back:** if it isn't on the list, try again until time runs out, or skip.
-- **Autocorrect:** ignores case, spaces and punctuation, accepts other spellings ("JS" → JavaScript) and fixes typos ("javscript" → JavaScript). Short answers must be exact, and a word that is a right answer to another prompt is never treated as a typo ("Meta" is not "fixed" to "MEGA").
+- **Autocorrect:** "JS" counts as JavaScript, and so does "javscript". Very short answers must be exact, and a word that is a right answer to another prompt is never treated as a typo ("Meta" is not "fixed" to "MEGA").
 - **Stats, streaks and score history** are saved in the player's own browser.
 
 ## The look
 
-A hacker's terminal in pixel art. The rarer your answer, the higher the view climbs: rooftops, clouds, satellites, then the moon. All the art is drawn by code in `scene.js`, where pictures are rows of letters and each letter is a color. People who turn on "reduce motion" get a still version.
+A hacker's terminal over a neon city, in pixel art. The rarer your answer, the higher the view climbs: rooftops, clouds, satellites, then the moon. All the art is drawn by code in `scene.js`, where pictures are rows of letters and each letter is a color. People who turn on "reduce motion" get a still version.
+
+| Big Idea | Window color |
+| --- | --- |
+| 1. Creative Development | Pink |
+| 2. Data | Cyan |
+| 3. Algorithms and Programming | Green |
+| 4. Computer Systems and Networks | Orange |
+| 5. Impact of Computing | Periwinkle |
+
+## Run it yourself
+
+It's plain HTML, CSS and JavaScript, with nothing to install or build. Download the repo and open `public/index.html`.
 
 ## Files
 
@@ -29,6 +75,7 @@ public/        everything the website serves
   scene.js     the pixel-art world and the rabbit (looks only)
   game.js      matching, scoring, rounds, stats, sound
   og.png       the picture shown when the site is shared
+docs/          the pictures in this README (not part of the website)
 ```
 
 ## Adding a prompt
