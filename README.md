@@ -41,7 +41,8 @@ All four are right answers to "Name a programming language". Points depend on ho
 
 ## Features
 
-- **Daily round:** the same five prompts for everyone that day. One try per day, and refreshing picks up where you left off.
+- **Daily round:** the same five prompts for everyone that day. Your first try is the one that counts, and refreshing picks up where you left off.
+- **Replay:** play today's five again as often as you like, just for fun. Your score, streak and averages stay the same.
 - **Practice:** a mix of all five Big Ideas, or five prompts from just one. It counts toward your Big Idea averages, not your streak.
 - **Study notes:** every answer comes with a short fact from the course and the full answer list, grouped by rarity.
 - **Challenge links:** after a practice round, copy a link that gives a friend the same five prompts and your score to beat.

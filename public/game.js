@@ -295,7 +295,7 @@ function tierSound(points) {
 
 const $ = (id) => document.getElementById(id);
 
-let mode = "daily";      // "daily", "practice" or "challenge"
+let mode = "daily";      // "daily", "replay", "practice" or "challenge"
 let practiceTopic = null; // a Big Idea's key, or null for a mix of all five
 let challenge = null;    // { ids, beat } when the page was opened from a friend's link
 let round = [];          // prompts in this round
@@ -524,7 +524,7 @@ function showTitle() {
   const today = load("daily", null);
   const playedToday = dailyDone();
   const underway = savedProgress().length;
-  $("btn-daily").textContent = playedToday ? "See today’s results"
+  $("btn-daily").textContent = playedToday ? "Today’s results"
     : underway > 0 ? "Finish today’s round"
     : "Play today’s round";
   const stats = load("stats", defaultStats());
@@ -537,6 +537,7 @@ function showTitle() {
         ? `You’re on a ${stats.streak}-day streak. Keep it going.`
         : "One prompt from each AP CSP Big Idea, new every day.";
 
+  $("btn-replay").hidden = !playedToday || challenge !== null;
   $("btn-challenge").hidden = challenge === null;
   $("btn-daily").classList.toggle("btn-primary", challenge === null);
   $("btn-daily").classList.toggle("btn-secondary", challenge !== null);
@@ -614,6 +615,18 @@ function startDaily() {
   }
   round = dailyPrompts(dayNumber());
   beginRound(savedProgress());
+}
+
+// Today's five prompts again, just for fun. Nothing from a replay is saved, so the
+// first try is the one that counts.
+function startReplay() {
+  if (!dailyDone()) {  // midnight passed while the page was open: there's a new round to play
+    showTitle();
+    return;
+  }
+  mode = "replay";
+  round = load("daily", null).results.map((r) => prompts[r.promptId]);
+  beginRound([]);
 }
 
 function startPractice(topicKey) {
@@ -797,7 +810,8 @@ function lockIn(guess, result, skipped = false) {
     prompt, guess, points: result.points, answer: result.answer, corrected: result.corrected,
     rejected: rejected.slice(), skipped,
   });
-  recordTopic(prompt.topic, result.points);
+  // A replay doesn't count: the player has already seen these answers
+  if (mode !== "replay") recordTopic(prompt.topic, result.points);
   if (mode === "daily") {
     save("progress", { date: dateKey(), results: results.map(packResult) });
   }
@@ -1091,6 +1105,7 @@ function showResults() {
   const total = totalScore();
   const topic = TOPICS.find((t) => t.key === practiceTopic);
   $("results-heading").textContent = mode === "daily" ? "Today’s round"
+    : mode === "replay" ? "Today’s round, replayed"
     : mode === "challenge" ? "Your friend’s challenge"
     : topic ? `${topic.name} practice`
     : "Mixed practice";
@@ -1129,12 +1144,19 @@ function showResults() {
     ? `Your rarest pick: ${best.answer.name}. We estimate ${formatPct(best.answer.pct)} of players would say it.`
     : "No answers on the list this time. Try thinking of a niche one you’re sure about.";
 
-  $("btn-share").hidden = false;
+  // A replay's score isn't a first try, so there's nothing to share
+  $("btn-share").hidden = mode === "replay";
+  $("btn-replay-results").hidden = mode !== "daily" && mode !== "replay";
+  $("btn-replay-results").textContent = mode === "replay" ? "Replay again" : "Replay today";
+  $("btn-replay-results").classList.toggle("btn-primary", mode === "replay");
+  $("btn-replay-results").classList.toggle("btn-secondary", mode !== "replay");
   $("btn-share").classList.remove("copied");
   $("share-label").textContent = shareLabel();
   $("share-status").textContent = "";
   $("btn-again").textContent = mode === "practice" ? "Play another" : "Mixed practice";
-  $("next-daily").textContent = mode === "daily" ? nextDailyText() : "";
+  $("next-daily").textContent = mode === "daily" ? nextDailyText()
+    : mode === "replay" ? `Replays don’t count. Your score for today is still ${load("daily", { total: 0 }).total}.`
+    : "";
   stopTimer();
   showScreen("results");
   showBoard($("results-board"));
@@ -1143,7 +1165,7 @@ function showResults() {
   Art.show($("results-art"), "den", { scale: window.innerWidth > 760 ? 3 : 2, options: { kinds: [...screens] } });
   window.scrollTo(0, 0);
 
-  $("rank").textContent = challengeOutcome(total) + roundSummary(total);
+  $("rank").textContent = challengeOutcome(total) + replayOutcome(total) + roundSummary(total);
   rollNumber($("final-score"), total);
 
   // Rise to the round's average height, turning the five chips over one at a time
@@ -1164,6 +1186,14 @@ function challengeOutcome(total) {
   const gap = total - challenge.beat;
   if (gap === 0) return `You tied your friend at ${total}. `;
   return gap > 0 ? `You beat your friend by ${gap}. ` : `${-gap} short of your friend’s ${challenge.beat}. `;
+}
+
+function replayOutcome(total) {
+  if (mode !== "replay") return "";
+  const first = load("daily", { total: 0 }).total;
+  const gap = total - first;
+  if (gap === 0) return `You matched your first try at ${total}. `;
+  return gap > 0 ? `You beat your first try by ${gap}. ` : `${-gap} short of your first try. `;
 }
 
 // One plain-language line about how the round went.
@@ -1312,6 +1342,8 @@ function setSound(on) {
 
 $("btn-challenge").addEventListener("click", startChallenge);
 $("btn-daily").addEventListener("click", startDaily);
+$("btn-replay").addEventListener("click", startReplay);
+$("btn-replay-results").addEventListener("click", startReplay);
 $("btn-practice").addEventListener("click", () => startPractice(null));
 $("btn-again").addEventListener("click", () => startPractice(mode === "practice" ? practiceTopic : null));
 $("btn-home").addEventListener("click", () => { if (mode === "challenge") challenge = null; showTitle(); window.scrollTo(0, 0); });

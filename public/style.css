@@ -280,6 +280,11 @@ button { font: inherit; color: inherit; }
 .hero-copy .logo { width: min(100%, 500px); height: auto; margin-bottom: 24px; }
 .hero-copy { color: var(--on-sky); text-shadow: 0 0 14px rgba(5, 12, 20, 0.95), 0 2px 0 rgba(5, 12, 20, 0.9); }
 .hero-copy .btn { text-shadow: none; }
+@media (min-width: 1120px) {
+  /* room for three buttons in one row */
+  .hero-copy .actions { width: 560px; }
+  .hero-copy .actions:has(#btn-replay:not([hidden])) .btn { padding-inline: 18px; }
+}
 .hero {
   font-size: clamp(1.75rem, 3.6vw, 2.5rem);
   font-weight: 780;
