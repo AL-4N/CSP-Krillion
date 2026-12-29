@@ -75,7 +75,7 @@ It's plain HTML, CSS and JavaScript, with nothing to install or build. Download 
 public/        everything the website serves
   index.html   the screens and dialogs
   style.css    colors, type, layout
-  prompts.js   the question bank (69 prompts, ~3,500 answers)
+  prompts.js   the question bank (69 prompts, ~3,700 answers)
   art.js       the pictures: the rabbit, its hideout, the Big Idea scenes (looks only)
   scene.js     the city behind the game (looks only)
   game.js      matching, scoring, rounds, stats, sound

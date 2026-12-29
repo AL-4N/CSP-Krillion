@@ -126,7 +126,7 @@ function rarityTier(points) {
   if (points <= 0)  return { name: "Not on the list", css: "tier-none",      emoji: "⬛" };
   if (points < 40)  return { name: "Common",          css: "tier-common",    emoji: "⬜" };
   if (points < 75)  return { name: "Uncommon",        css: "tier-uncommon",  emoji: "🟩" };
-  if (points < 90)  return { name: "Rare",            css: "tier-rare",      emoji: "🟪" };
+  if (points < 90)  return { name: "Rare",            css: "tier-rare",      emoji: "🟦" };
   return                   { name: "Legendary",       css: "tier-legendary", emoji: "🟨" };
 }
 
@@ -150,8 +150,12 @@ function buildPrompts(raw) {
 
 const prompts = buildPrompts(PROMPTS);
 
-// Every accepted spelling of every answer, used to tell real words from typos.
-const knownWords = new Set(prompts.flatMap((p) => p.answers.flatMap((a) => a.keys)));
+// Every accepted spelling of every answer, plus the words in the prompts themselves.
+// Used to tell real words from typos.
+const knownWords = new Set(prompts.flatMap((p) => [
+  ...p.answers.flatMap((a) => a.keys),
+  ...p.text.split(" ").map((word) => normalize(word)),
+]));
 
 
 // ====================================================================
